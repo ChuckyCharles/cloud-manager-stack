@@ -4,11 +4,14 @@ pipeline{
         stage('build'){
             steps{
                 sh 'echo building the pipeline'
+                sh 'cp env.example .env'
+                sh 'pip3 install -r requirements.txt'
             }
         }
         stage('test'){
             steps{
                 sh 'echo testing the pipeline'
+                sh 'pytest --maxfail=1 --disable-warnings -q'
             }
         }
         stage('deploy'){
