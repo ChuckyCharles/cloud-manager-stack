@@ -1,4 +1,4 @@
-#!/home/charles/Desktops/Version_Control/Github/Chuch_Hybrid_Cloud_Manager/cloud_manager_back/venv/bin/python3
+#!/home/charles/desk/Version_Control/GitLab/cloud_manager_stack/cloud_manager_back/venv/bin/python3
 
 import sys
 import json

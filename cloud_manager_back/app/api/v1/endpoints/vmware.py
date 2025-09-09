@@ -14,8 +14,6 @@ async def get_vmware_virtual_machines(
 ):
     """Get all VMware virtual machines"""
     vms = await vmware_client.get_virtual_machines()
-    if not vms:
-        raise HTTPException(status_code=500, detail="Could not retrieve VMware virtual machines.")
     return vms
 
 @router.get("/datastores", response_model=List[VMwareDatastore])
@@ -24,8 +22,6 @@ async def get_vmware_datastores(
 ):
     """Get all VMware datastores"""
     datastores = await vmware_client.get_datastores()
-    if not datastores:
-        raise HTTPException(status_code=500, detail="Could not retrieve VMware datastores.")
     return datastores
 
 @router.get("/networks", response_model=List[VMwareNetwork])
@@ -34,6 +30,4 @@ async def get_vmware_networks(
 ):
     """Get all VMware networks"""
     networks = await vmware_client.get_networks()
-    if not networks:
-        raise HTTPException(status_code=500, detail="Could not retrieve VMware networks.")
-    return networks 
+    return networks

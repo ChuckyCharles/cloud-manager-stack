@@ -3,8 +3,26 @@ import { FaUser, FaSignOutAlt, FaAngleUp, FaAngleDown, FaCloud, FaServer, FaShie
 import { MdDashboard } from "react-icons/md";
 import { SiKubernetes } from "react-icons/si";
 import desktop from "../assets/desktop-dark.png";
-import logo from "../assets/toggle-logo.png";
+// import logo from "../assets/toggle-logo.png";  // Missing logo file
 import { useNavigate } from "react-router-dom";
+
+// Sub Menu Item Component
+const SubMenuItem = ({ onClick, icon, children, active = false }) => (
+    <button
+        type="button"
+        onClick={onClick}
+        className={`w-full flex items-center gap-3 p-2 rounded-md text-sm transition-all duration-200
+            ${active 
+                ? 'bg-green-600 text-white' 
+                : 'text-gray-400 hover:text-white hover:bg-green-700'
+            }
+            focus:outline-none focus:ring-2 focus:ring-green-400 focus:ring-opacity-50
+        `}
+    >
+        {icon && <span className="text-xs">{icon}</span>}
+        <span>{children}</span>
+    </button>
+);
 
 const Sidebar = ({ isCollapsed, isSidebarOpen, closeSidebar }) => {
     const [openMenus, setOpenMenus] = useState({});
@@ -13,18 +31,43 @@ const Sidebar = ({ isCollapsed, isSidebarOpen, closeSidebar }) => {
         setOpenMenus((prev) => ({ ...prev, [menu]: !prev[menu] }));
     };
 
-    const NavItem = ({ icon, label, dropdown, isOpen, onClick, children }) => (
-        <div>
-            <div
-                className={`flex items-center gap-3 text-gray-300 hover:text-white cursor-pointer p-2 hover:bg-green-800 rounded-md transition-all duration-300
-            ${isCollapsed && !isSidebarOpen ? "pl-3" : "pl-4"}`}
+    const NavItem = ({ icon, label, dropdown, isOpen, onClick, children, active = false }) => (
+        <div className="mb-1">
+            <button
+                type="button"
+                className={`w-full flex items-center gap-3 text-left cursor-pointer p-3 rounded-lg transition-all duration-200
+                    ${active 
+                        ? 'bg-green-700 text-white shadow-md' 
+                        : 'text-gray-300 hover:text-white hover:bg-green-800'
+                    }
+                    ${isCollapsed && !isSidebarOpen ? 'justify-center px-2' : ''}
+                    focus:outline-none focus:ring-2 focus:ring-green-400 focus:ring-opacity-50
+                `}
                 onClick={onClick}
+                aria-expanded={dropdown ? isOpen : undefined}
+                aria-label={dropdown ? `${label} menu` : label}
             >
-                <div className="w-6 flex justify-start">{icon}</div>
-                {(!isCollapsed || isSidebarOpen) && <span>{label}</span>}
-                {dropdown && (!isCollapsed || isSidebarOpen) && <span className="ml-auto">{isOpen ? <FaAngleUp /> : <FaAngleDown />}</span>}
-            </div>
-            {(!isCollapsed || isSidebarOpen) && isOpen && <div className="ml-6 text-gray-400">{children}</div>}
+                <div className={`flex items-center justify-center w-6 h-6 ${isCollapsed && !isSidebarOpen ? 'text-xl' : 'text-lg'}`}>
+                    {icon}
+                </div>
+                {(!isCollapsed || isSidebarOpen) && (
+                    <>
+                        <span className="flex-1 font-medium">{label}</span>
+                        {dropdown && (
+                            <span className={`transition-transform duration-200 ${isOpen ? 'rotate-180' : ''}`}>
+                                <FaAngleDown />
+                            </span>
+                        )}
+                    </>
+                )}
+            </button>
+            {(!isCollapsed || isSidebarOpen) && dropdown && (
+                <div className={`ml-6 mt-1 space-y-1 transition-all duration-200 overflow-hidden ${
+                    isOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
+                }`}>
+                    {children}
+                </div>
+            )}
         </div>
     );
 
@@ -42,11 +85,15 @@ const Sidebar = ({ isCollapsed, isSidebarOpen, closeSidebar }) => {
                     <div className="w-auto h-8 flex items-center">
                         {isCollapsed ? (
                             <div onClick={() => { navigate("/dashboard"); closeSidebar(); }} className="cursor-pointer">
-                                <img src={logo} alt="logo" className="w-8 h-8 object-contain" />
+                                <div className="w-8 h-8 bg-green-500 rounded-lg flex items-center justify-center">
+                                    <span className="text-white font-bold text-sm">CM</span>
+                                </div>
                             </div>
                         ) : (
                             <div className="flex items-center gap-3 cursor-pointer" onClick={() => { navigate("/dashboard"); closeSidebar(); }}>
-                                <img src={logo} alt="logo" className="w-8 h-8 object-contain" />
+                                <div className="w-8 h-8 bg-green-500 rounded-lg flex items-center justify-center">
+                                    <span className="text-white font-bold text-sm">CM</span>
+                                </div>
                                 <span className="text-xl font-bold text-white">Cloud Manager</span>
                             </div>
                         )}
@@ -75,9 +122,15 @@ const Sidebar = ({ isCollapsed, isSidebarOpen, closeSidebar }) => {
                         isOpen={openMenus.publicCloud}
                         onClick={() => toggleMenu("publicCloud")}
                     >
-                        <div onClick={() => { navigate("/public-cloud/aws"); closeSidebar(); }} className="text-md font-semibold mt-2 ml-5 mb-2 hover:text-green-300">- AWS</div>
-                        <div onClick={() => { navigate("/public-cloud/azure"); closeSidebar(); }} className="text-md font-semibold mt-2 ml-5 mb-2 hover:text-green-300">- Azure</div>
-                        <div onClick={() => { navigate("/public-cloud/gcp"); closeSidebar(); }} className="text-md font-semibold mt-2 ml-5 mb-2 hover:text-green-300">- GCP</div>
+                        <SubMenuItem onClick={() => { navigate("/public-cloud/aws"); closeSidebar(); }} icon="🟠">
+                            AWS
+                        </SubMenuItem>
+                        <SubMenuItem onClick={() => { navigate("/public-cloud/azure"); closeSidebar(); }} icon="🔵">
+                            Azure
+                        </SubMenuItem>
+                        <SubMenuItem onClick={() => { navigate("/public-cloud/gcp"); closeSidebar(); }} icon="🔴">
+                            GCP
+                        </SubMenuItem>
                     </NavItem>
 
                     <NavItem
@@ -87,8 +140,12 @@ const Sidebar = ({ isCollapsed, isSidebarOpen, closeSidebar }) => {
                         isOpen={openMenus.privateCloud}
                         onClick={() => toggleMenu("privateCloud")}
                     >
-                        <div onClick={() => { navigate("/private-cloud/vmware"); closeSidebar(); }} className="text-md font-semibold mt-2 ml-5 mb-2 hover:text-green-300">- VMware</div>
-                        <div onClick={() => { navigate("/private-cloud/openstack"); closeSidebar(); }} className="text-md font-semibold mt-2 ml-5 mb-2 hover:text-green-300">- OpenStack</div>
+                        <SubMenuItem onClick={() => { navigate("/private-cloud/vmware"); closeSidebar(); }} icon="⚙️">
+                            VMware
+                        </SubMenuItem>
+                        <SubMenuItem onClick={() => { navigate("/private-cloud/openstack"); closeSidebar(); }} icon="☁️">
+                            OpenStack
+                        </SubMenuItem>
                     </NavItem>
 
                     <NavItem
@@ -98,9 +155,15 @@ const Sidebar = ({ isCollapsed, isSidebarOpen, closeSidebar }) => {
                         isOpen={openMenus.kubernetes}
                         onClick={() => toggleMenu("kubernetes")}
                     >
-                        <div onClick={() => { navigate("/kubernetes/clusters"); closeSidebar(); }} className="text-md font-semibold mt-2 ml-5 mb-2 hover:text-green-300">- Clusters</div>
-                        <div onClick={() => { navigate("/kubernetes/workloads"); closeSidebar(); }} className="text-md font-semibold mt-2 ml-5 mb-2 hover:text-green-300">- Workloads</div>
-                        <div onClick={() => { navigate("/kubernetes/services"); closeSidebar(); }} className="text-md font-semibold mt-2 ml-5 mb-2 hover:text-green-300">- Services</div>
+                        <SubMenuItem onClick={() => { navigate("/kubernetes/clusters"); closeSidebar(); }} icon="📊">
+                            Clusters
+                        </SubMenuItem>
+                        <SubMenuItem onClick={() => { navigate("/kubernetes/workloads"); closeSidebar(); }} icon="📦">
+                            Workloads
+                        </SubMenuItem>
+                        <SubMenuItem onClick={() => { navigate("/kubernetes/services"); closeSidebar(); }} icon="🔍">
+                            Services
+                        </SubMenuItem>
                     </NavItem>
 
                     {/* Resource Management */}
@@ -115,8 +178,12 @@ const Sidebar = ({ isCollapsed, isSidebarOpen, closeSidebar }) => {
                         isOpen={openMenus.resources}
                         onClick={() => toggleMenu("resources")}
                     >
-                        <div onClick={() => { navigate("/resources/templates"); closeSidebar(); }} className="text-md font-semibold mt-2 ml-5 mb-2 hover:text-green-300">- Templates</div>
-                        <div onClick={() => { navigate("/resources/inventory"); closeSidebar(); }} className="text-md font-semibold mt-2 ml-5 mb-2 hover:text-green-300">- Inventory</div>
+                        <SubMenuItem onClick={() => { navigate("/resources/templates"); closeSidebar(); }} icon="📄">
+                            Templates
+                        </SubMenuItem>
+                        <SubMenuItem onClick={() => { navigate("/resources/inventory"); closeSidebar(); }} icon="📅">
+                            Inventory
+                        </SubMenuItem>
                     </NavItem>
 
                     <NavItem
@@ -143,9 +210,15 @@ const Sidebar = ({ isCollapsed, isSidebarOpen, closeSidebar }) => {
                         isOpen={openMenus.iam}
                         onClick={() => toggleMenu("iam")}
                     >
-                        <div onClick={() => { navigate("/iam/users"); closeSidebar(); }} className="text-md font-semibold mt-2 ml-5 mb-2 hover:text-green-300">- Users & Groups</div>
-                        <div onClick={() => { navigate("/iam/roles"); closeSidebar(); }} className="text-md font-semibold mt-2 ml-5 mb-2 hover:text-green-300">- Roles</div>
-                        <div onClick={() => { navigate("/iam/policies"); closeSidebar(); }} className="text-md font-semibold mt-2 ml-5 mb-2 hover:text-green-300">- Policies</div>
+                        <SubMenuItem onClick={() => { navigate("/iam/users"); closeSidebar(); }} icon="👥">
+                            Users & Groups
+                        </SubMenuItem>
+                        <SubMenuItem onClick={() => { navigate("/iam/roles"); closeSidebar(); }} icon="🎭">
+                            Roles
+                        </SubMenuItem>
+                        <SubMenuItem onClick={() => { navigate("/iam/policies"); closeSidebar(); }} icon="📃">
+                            Policies
+                        </SubMenuItem>
                     </NavItem>
 
                     <NavItem
@@ -155,8 +228,12 @@ const Sidebar = ({ isCollapsed, isSidebarOpen, closeSidebar }) => {
                         isOpen={openMenus.security}
                         onClick={() => toggleMenu("security")}
                     >
-                        <div onClick={() => { navigate("/security/compliance"); closeSidebar(); }} className="text-md font-semibold mt-2 ml-5 mb-2 hover:text-green-300">- Compliance</div>
-                        <div onClick={() => { navigate("/security/audit-logs"); closeSidebar(); }} className="text-md font-semibold mt-2 ml-5 mb-2 hover:text-green-300">- Audit Logs</div>
+                        <SubMenuItem onClick={() => { navigate("/security/compliance"); closeSidebar(); }} icon="✅">
+                            Compliance
+                        </SubMenuItem>
+                        <SubMenuItem onClick={() => { navigate("/security/audit-logs"); closeSidebar(); }} icon="📈">
+                            Audit Logs
+                        </SubMenuItem>
                     </NavItem>
 
                     {/* User Section */}

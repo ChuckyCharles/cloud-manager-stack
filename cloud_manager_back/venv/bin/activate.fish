@@ -33,7 +33,7 @@ end
 # Unset irrelevant variables.
 deactivate nondestructive
 
-set -gx VIRTUAL_ENV /home/charles/Desktops/Version_Control/Github/Chuch_Hybrid_Cloud_Manager/cloud_manager_back/venv
+set -gx VIRTUAL_ENV /home/charles/desk/Version_Control/GitLab/cloud_manager_stack/cloud_manager_back/venv
 
 set -gx _OLD_VIRTUAL_PATH $PATH
 set -gx PATH "$VIRTUAL_ENV/"bin $PATH

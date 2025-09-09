@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { FaLock, FaEnvelope, FaQrcode } from "react-icons/fa";
 import { useAuth } from '../../context/AuthContext';
-import logo from '../../assets/toggle-logo.png';
+// import logo from '../../assets/toggle-logo.png';  // Commented out missing logo
 
 const Login = () => {
     const [email, setEmail] = useState('');
@@ -67,9 +67,12 @@ const Login = () => {
             <div className="max-w-md w-full">
                 {/* Logo and Title */}
                 <div className="text-center">
-                    <img src={logo} alt="Logo" className="mx-auto h-16 w-auto mb-4" />
-                    <h2 className="text-3xl font-bold text--900 mb-2">Cloud Manager</h2>
-                    <p className="text-gray-600">Sign in </p>
+                    {/* <img src={logo} alt="Logo" className="mx-auto h-16 w-auto mb-4" /> */}
+                    <div className="mx-auto h-16 w-16 bg-green-500 rounded-lg flex items-center justify-center mb-4">
+                        <span className="text-white font-bold text-xl">CM</span>
+                    </div>
+                    <h2 className="text-3xl font-bold text-gray-900 mb-2">Cloud Manager</h2>
+                    <p className="text-gray-600">Sign in to your account</p>
                 </div>
 
                 {/* Login Form */}
@@ -184,7 +187,7 @@ const Login = () => {
                 {/* Sign Up Link */}
                 <p className="mt-8 text-center text-sm text-gray-600">
                     Don't have an account?{' '}
-                    <Link to="/signup" className="font-medium text-green-600 hover:text-green-500">
+                    <Link to="/register" className="font-medium text-green-600 hover:text-green-500">
                         Create an account
                     </Link>
                 </p>

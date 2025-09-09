@@ -9,7 +9,7 @@ alias deactivate 'test $?_OLD_VIRTUAL_PATH != 0 && setenv PATH "$_OLD_VIRTUAL_PA
 # Unset irrelevant variables.
 deactivate nondestructive
 
-setenv VIRTUAL_ENV /home/charles/Desktops/Version_Control/Github/Chuch_Hybrid_Cloud_Manager/cloud_manager_back/venv
+setenv VIRTUAL_ENV /home/charles/desk/Version_Control/GitLab/cloud_manager_stack/cloud_manager_back/venv
 
 set _OLD_VIRTUAL_PATH="$PATH"
 setenv PATH "$VIRTUAL_ENV/"bin":$PATH"
