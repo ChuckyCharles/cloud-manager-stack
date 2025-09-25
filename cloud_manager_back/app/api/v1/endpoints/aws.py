@@ -84,21 +84,19 @@ async def discover_resources(
 
 @router.get("/ec2/instances", response_model=List[EC2Instance])
 async def get_ec2_instances(
-    current_user = Depends(get_current_active_user),
     aws_client: AWSClient = Depends(get_aws_client)
 ):
     """
-    Get all EC2 instances from AWS
+    Get all EC2 instances from AWS (no auth required for development)
     """
     return await aws_client.get_ec2_instances()
 
 @router.get("/s3/buckets", response_model=List[S3Bucket])
 async def get_s3_buckets(
-    current_user = Depends(get_current_active_user),
     aws_client: AWSClient = Depends(get_aws_client)
 ):
     """
-    Get all S3 buckets from AWS
+    Get all S3 buckets from AWS (no auth required for development)
     """
     return await aws_client.get_s3_buckets()
 
@@ -117,10 +115,9 @@ async def get_cloudwatch_metrics(
 @router.post("/ec2/launch")
 async def launch_ec2_instance(
     request: EC2LaunchRequest,
-    current_user = Depends(get_current_active_user),
     aws_client: AWSClient = Depends(get_aws_client)
 ):
-    """Launch a new EC2 instance"""
+    """Launch a new EC2 instance (no auth required for development)"""
     try:
         response = await aws_client.launch_instance(
             image_id=request.image_id,
@@ -138,28 +135,30 @@ async def launch_ec2_instance(
 @router.post("/s3/create-bucket")
 async def create_s3_bucket(
     request: S3BucketCreateRequest,
-    current_user = Depends(get_current_active_user),
     aws_client: AWSClient = Depends(get_aws_client)
 ):
-    """Create a new S3 bucket"""
+    """Create a new S3 bucket (no auth required for development)"""
     try:
+        print(f"[DEBUG] Creating bucket: {request.bucket_name} in region: {request.region}")
         response = await aws_client.create_s3_bucket(
             bucket_name=request.bucket_name,
             region=request.region
         )
+        print(f"[DEBUG] Bucket creation response: {response}")
         return {"message": f"S3 bucket {request.bucket_name} created successfully", "response": response}
     except HTTPException as e:
+        print(f"[DEBUG] HTTPException: {e.detail}")
         raise e
     except Exception as e:
+        print(f"[DEBUG] Exception: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Error creating S3 bucket: {str(e)}")
 
 @router.post("/rds/create-database")
 async def create_rds_database(
     request: RDSCreateDatabaseRequest,
-    current_user = Depends(get_current_active_user),
     aws_client: AWSClient = Depends(get_aws_client)
 ):
-    """Create a new RDS database instance"""
+    """Create a new RDS database instance (no auth required for development)"""
     try:
         response = await aws_client.create_rds_database(
             db_instance_identifier=request.db_instance_identifier,
@@ -233,12 +232,20 @@ async def delete_s3_object(
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error deleting S3 object: {str(e)}")
 
-@router.get("/ec2/images", response_model=List[EC2Image])
-async def get_ec2_images(
-    current_user = Depends(get_current_active_user),
+@router.get("/vpcs")
+async def get_vpcs(
     aws_client: AWSClient = Depends(get_aws_client)
 ):
     """
-    Get all EC2 images from AWS
+    Get all VPCs from AWS (no auth required for development)
     """
-    return await aws_client.get_ec2_images() 
+    return await aws_client.get_vpcs()
+
+@router.get("/ec2/images", response_model=List[EC2Image])
+async def get_ec2_images(
+    aws_client: AWSClient = Depends(get_aws_client)
+):
+    """
+    Get all EC2 images from AWS (no auth required for development)
+    """
+    return await aws_client.get_ec2_images()

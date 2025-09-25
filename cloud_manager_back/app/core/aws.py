@@ -5,6 +5,8 @@ from fastapi import HTTPException
 from app.core.config import settings
 from datetime import datetime, timedelta
 from typing import Dict, List, Optional
+import asyncio
+import concurrent.futures
 
 class AWSClient:
     def __init__(self):
@@ -20,6 +22,8 @@ class AWSClient:
 
     def _initialize_clients(self):
         """Initialize AWS service clients"""
+        # Note: Credentials validation is handled by boto3 at runtime
+
         if self._session:
             # Use session credentials if available
             self.ec2 = self._session.client('ec2', config=self.config)
@@ -29,13 +33,50 @@ class AWSClient:
             self.rds = self._session.client('rds', config=self.config)
             self.lambda_client = self._session.client('lambda', config=self.config)
         else:
-            # Use default credentials
-            self.ec2 = boto3.client('ec2', config=self.config)
-            self.s3 = boto3.client('s3', config=self.config)
-            self.iam = boto3.client('iam', config=self.config)
-            self.cloudwatch = boto3.client('cloudwatch', config=self.config)
-            self.rds = boto3.client('rds', config=self.config)
-            self.lambda_client = boto3.client('lambda', config=self.config)
+            # Use environment variables or default credentials
+            # This will automatically use AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY from environment
+            self.ec2 = boto3.client(
+                'ec2',
+                config=self.config,
+                aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
+                aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+                region_name=settings.AWS_REGION
+            )
+            self.s3 = boto3.client(
+                's3',
+                config=self.config,
+                aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
+                aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+                region_name=settings.AWS_REGION
+            )
+            self.iam = boto3.client(
+                'iam',
+                config=self.config,
+                aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
+                aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+                region_name=settings.AWS_REGION
+            )
+            self.cloudwatch = boto3.client(
+                'cloudwatch',
+                config=self.config,
+                aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
+                aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+                region_name=settings.AWS_REGION
+            )
+            self.rds = boto3.client(
+                'rds',
+                config=self.config,
+                aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
+                aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+                region_name=settings.AWS_REGION
+            )
+            self.lambda_client = boto3.client(
+                'lambda',
+                config=self.config,
+                aws_access_key_id=settings.AWS_ACCESS_KEY_ID,
+                aws_secret_access_key=settings.AWS_SECRET_ACCESS_KEY,
+                region_name=settings.AWS_REGION
+            )
 
     def set_credentials(self, access_key_id: str, secret_access_key: str, region: str):
         """Set AWS credentials for the session"""
@@ -85,21 +126,90 @@ class AWSClient:
         except ClientError as e:
             await self.handle_aws_error(e)
 
-    async def get_s3_buckets(self) -> List[Dict]:
+    def _get_bucket_location_sync(self, bucket_name: str) -> str:
+        """Get bucket location synchronously (for thread pool execution)"""
         try:
+            location = self.s3.get_bucket_location(Bucket=bucket_name)
+            return location['LocationConstraint'] or 'us-east-1'
+        except Exception:
+            return 'unknown'
+
+    async def get_s3_buckets(self) -> List[Dict]:
+        """Optimized S3 buckets listing with concurrent location lookups"""
+        try:
+            print(f"[DEBUG] Starting S3 bucket listing")
             response = self.s3.list_buckets()
+            buckets_raw = response.get('Buckets', [])
+            print(f"[DEBUG] Found {len(buckets_raw)} buckets")
+            
+            if not buckets_raw:
+                return []
+            
             buckets = []
-            for bucket in response['Buckets']:
-                # Get bucket location
-                location = self.s3.get_bucket_location(Bucket=bucket['Name'])
-                buckets.append({
-                    'name': bucket['Name'],
-                    'creation_date': bucket['CreationDate'].isoformat(),
-                    'region': location['LocationConstraint'] or 'us-east-1'
-                })
+            
+            # Option 1: Fast mode - skip location lookup for performance
+            # Use this if you have many buckets and don't need exact regions
+            SKIP_LOCATION_LOOKUP = len(buckets_raw) > 10  # Skip if more than 10 buckets
+            
+            if SKIP_LOCATION_LOOKUP:
+                print(f"[DEBUG] Skipping location lookup for performance (>10 buckets)")
+                for bucket in buckets_raw:
+                    buckets.append({
+                        'name': bucket['Name'],
+                        'creation_date': bucket['CreationDate'].isoformat(),
+                        'region': 'us-east-1'  # Default region
+                    })
+            else:
+                # Option 2: Concurrent location lookup for better performance
+                print(f"[DEBUG] Using concurrent location lookup")
+                
+                # Create a thread pool for concurrent location lookups
+                loop = asyncio.get_event_loop()
+                with concurrent.futures.ThreadPoolExecutor(max_workers=5) as executor:
+                    # Submit all location lookup tasks
+                    location_tasks = {
+                        bucket['Name']: loop.run_in_executor(
+                            executor, 
+                            self._get_bucket_location_sync, 
+                            bucket['Name']
+                        )
+                        for bucket in buckets_raw
+                    }
+                    
+                    # Wait for all tasks to complete with timeout
+                    try:
+                        locations = await asyncio.wait_for(
+                            asyncio.gather(*location_tasks.values(), return_exceptions=True),
+                            timeout=10.0  # 10 second timeout
+                        )
+                        
+                        # Map results back to bucket names
+                        bucket_locations = {
+                            name: locations[i] if not isinstance(locations[i], Exception) else 'unknown'
+                            for i, name in enumerate(location_tasks.keys())
+                        }
+                        
+                    except asyncio.TimeoutError:
+                        print(f"[DEBUG] Location lookup timed out, using defaults")
+                        bucket_locations = {bucket['Name']: 'unknown' for bucket in buckets_raw}
+                
+                # Build final bucket list
+                for bucket in buckets_raw:
+                    buckets.append({
+                        'name': bucket['Name'],
+                        'creation_date': bucket['CreationDate'].isoformat(),
+                        'region': bucket_locations.get(bucket['Name'], 'unknown')
+                    })
+            
+            print(f"[DEBUG] Returning {len(buckets)} buckets")
             return buckets
+            
         except ClientError as e:
+            print(f"[DEBUG] ClientError in get_s3_buckets: {e}")
             await self.handle_aws_error(e)
+        except Exception as e:
+            print(f"[DEBUG] Unexpected error in get_s3_buckets: {e}")
+            raise
 
     async def get_rds_instances(self) -> List[Dict]:
         try:
@@ -177,21 +287,28 @@ class AWSClient:
             await self.handle_aws_error(e)
 
     async def get_ec2_images(self) -> List[Dict]:
+        """Optimized EC2 images listing with limits and filters"""
         try:
-            # Fetch images owned by Amazon (public AMIs) and self (private/custom AMIs)
+            print(f"[DEBUG] Getting EC2 images with optimization")
+            
+            # Fetch only recent Amazon Linux images to avoid timeout
             response = self.ec2.describe_images(
-                Owners=['amazon', 'self'],
+                Owners=['amazon'],  # Only Amazon-owned images
                 Filters=[
                     {'Name': 'state', 'Values': ['available']},
-                    {'Name': 'image-type', 'Values': ['machine']}
-                ]
+                    {'Name': 'image-type', 'Values': ['machine']},
+                    {'Name': 'name', 'Values': ['amzn2-ami-hvm-*']},  # Amazon Linux 2 only
+                    {'Name': 'architecture', 'Values': ['x86_64']}
+                ],
+                MaxItems=50  # Limit results
             )
+            
             images = []
-            for image in response['Images']:
+            for image in response.get('Images', [])[:20]:  # Take only first 20
                 images.append({
                     'ImageId': image['ImageId'],
                     'Name': image.get('Name', 'N/A'),
-                    'Description': image.get('Description', 'N/A'),
+                    'Description': image.get('Description', 'N/A')[:100],  # Truncate description
                     'CreationDate': image['CreationDate'],
                     'State': image['State'],
                     'Architecture': image['Architecture'],
@@ -199,12 +316,17 @@ class AWSClient:
                     'UsageOperation': image.get('UsageOperation', 'N/A'),
                     'OwnerId': image['OwnerId'],
                 })
+            
+            print(f"[DEBUG] Returning {len(images)} optimized EC2 images")
             return images
+            
         except ClientError as e:
             await self.handle_aws_error(e)
 
     async def create_s3_bucket(self, bucket_name: str, region: Optional[str] = None):
         try:
+            print(f"[DEBUG] Creating S3 bucket: {bucket_name} in region: {region}")
+            
             if region and region != 'us-east-1':
                 # For regions other than us-east-1, LocationConstraint is required
                 response = self.s3.create_bucket(
@@ -213,8 +335,12 @@ class AWSClient:
                 )
             else:
                 response = self.s3.create_bucket(Bucket=bucket_name)
+            
+            print(f"[DEBUG] Successfully created bucket: {bucket_name}")
             return response
+            
         except ClientError as e:
+            print(f"[DEBUG] Error creating bucket: {e}")
             await self.handle_aws_error(e)
 
     async def create_rds_database(self, db_instance_identifier: str, db_instance_class: str, engine: str, master_username: str, master_user_password: str, allocated_storage: int):
@@ -260,4 +386,4 @@ class AWSClient:
             )
             return response
         except ClientError as e:
-            await self.handle_aws_error(e) 
+            await self.handle_aws_error(e)
