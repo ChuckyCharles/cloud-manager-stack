@@ -28,6 +28,7 @@ class GCPInstanceCreateRequest(BaseModel):
     name: str
     zone: str = "us-central1-a"
     machine_type: str = "e2-micro"
+    image_family: str = "debian-11"
 
 
 class GCPBucketCreateRequest(BaseModel):

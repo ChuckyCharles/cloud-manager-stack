@@ -24,6 +24,33 @@ export interface EC2Image {
     PlatformDetails?: string;
     UsageOperation?: string;
     OwnerId: string;
+    OS?: string;
+    OSFamily?: string;
+}
+
+export interface InstanceType {
+    type: string;
+    name: string;
+    vcpus: number;
+    memory: number;
+    category: string;
+    description: string;
+}
+
+export interface RDSInstanceClass {
+    instance_class: string;
+    name: string;
+    vcpus: number;
+    memory: number;
+    category: string;
+    description: string;
+}
+
+export interface RDSEngine {
+    engine: string;
+    name: string;
+    version: string;
+    description: string;
 }
 
 export interface S3Bucket {
@@ -130,6 +157,24 @@ export const awsService = {
     async getEC2Images() {
         const response = await apiClient.get('/aws/ec2/images');
         return response.data as EC2Image[];
+    },
+
+    // Get Instance Types
+    async getInstanceTypes() {
+        const response = await apiClient.get('/aws/ec2/instance-types');
+        return response.data as InstanceType[];
+    },
+
+    // Get RDS Instance Classes
+    async getRDSInstanceClasses() {
+        const response = await apiClient.get('/aws/rds/instance-classes');
+        return response.data as RDSInstanceClass[];
+    },
+
+    // Get RDS Engines
+    async getRDSEngines() {
+        const response = await apiClient.get('/aws/rds/engines');
+        return response.data as RDSEngine[];
     },
 
     // Create S3 Bucket

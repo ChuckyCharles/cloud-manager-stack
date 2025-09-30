@@ -125,7 +125,8 @@ async def launch_ec2_instance(
             min_count=request.min_count,
             max_count=request.max_count,
             key_name=request.key_name,
-            username=request.username
+            username=request.username,
+            instance_name=request.instance_name
         )
         return {"message": "EC2 instance launched successfully", "instances": response}
     except HTTPException as e:
@@ -250,3 +251,30 @@ async def get_ec2_images(
     Get all EC2 images from AWS (no auth required for development)
     """
     return await aws_client.get_ec2_images()
+
+@router.get("/ec2/instance-types")
+async def get_instance_types(
+    aws_client: AWSClient = Depends(get_aws_client)
+):
+    """
+    Get available EC2 instance types for dropdown selection
+    """
+    return await aws_client.get_instance_types()
+
+@router.get("/rds/instance-classes")
+async def get_rds_instance_classes(
+    aws_client: AWSClient = Depends(get_aws_client)
+):
+    """
+    Get available RDS instance classes for dropdown selection
+    """
+    return await aws_client.get_rds_instance_classes()
+
+@router.get("/rds/engines")
+async def get_rds_engines(
+    aws_client: AWSClient = Depends(get_aws_client)
+):
+    """
+    Get available RDS database engines for dropdown selection
+    """
+    return await aws_client.get_rds_engines()

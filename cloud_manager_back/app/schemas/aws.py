@@ -46,6 +46,7 @@ class EC2LaunchRequest(BaseModel):
     max_count: int = 1
     key_name: Optional[str] = None
     username: Optional[str] = None
+    instance_name: Optional[str] = None
 
 class S3BucketCreateRequest(BaseModel):
     bucket_name: str
@@ -77,6 +78,39 @@ class EC2Image(BaseModel):
     PlatformDetails: Optional[str] = None
     UsageOperation: Optional[str] = None
     OwnerId: str
+    OS: Optional[str] = None
+    OSFamily: Optional[str] = None
+
+    class Config:
+        from_attributes = True
+
+class InstanceType(BaseModel):
+    type: str
+    name: str
+    vcpus: int
+    memory: float
+    category: str
+    description: str
+
+    class Config:
+        from_attributes = True
+
+class RDSInstanceClass(BaseModel):
+    instance_class: str
+    name: str
+    vcpus: int
+    memory: float
+    category: str
+    description: str
+
+    class Config:
+        from_attributes = True
+
+class RDSEngine(BaseModel):
+    engine: str
+    name: str
+    version: str
+    description: str
 
     class Config:
         from_attributes = True 

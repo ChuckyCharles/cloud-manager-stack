@@ -271,7 +271,7 @@ class AWSClient:
         except ClientError as e:
             await self.handle_aws_error(e)
 
-    async def launch_instance(self, image_id: str, instance_type: str, min_count: int = 1, max_count: int = 1, key_name: Optional[str] = None, username: Optional[str] = None):
+    async def launch_instance(self, image_id: str, instance_type: str, min_count: int = 1, max_count: int = 1, key_name: Optional[str] = None, username: Optional[str] = None, instance_name: Optional[str] = None):
         try:
             params = {
                 "ImageId": image_id,
@@ -294,47 +294,288 @@ chmod 0440 /etc/sudoers.d/{username}
                 import base64
                 params["UserData"] = base64.b64encode(user_data_script.encode()).decode()
 
+            # Add instance name as a tag if provided
+            if instance_name:
+                params["TagSpecifications"] = [{
+                    "ResourceType": "instance",
+                    "Tags": [
+                        {"Key": "Name", "Value": instance_name}
+                    ]
+                }]
+
             response = self.ec2.run_instances(**params)
             return response['Instances']
         except ClientError as e:
             await self.handle_aws_error(e)
 
     async def get_ec2_images(self) -> List[Dict]:
-        """Optimized EC2 images listing with limits and filters"""
+        """Get EC2 images with OS categorization for dropdown selection"""
         try:
-            print(f"[DEBUG] Getting EC2 images with optimization")
+            print(f"[DEBUG] Getting EC2 images with OS categorization")
             
-            # Fetch only recent Amazon Linux images to avoid timeout
-            response = self.ec2.describe_images(
-                Owners=['amazon'],  # Only Amazon-owned images
-                Filters=[
-                    {'Name': 'state', 'Values': ['available']},
-                    {'Name': 'image-type', 'Values': ['machine']},
-                    {'Name': 'name', 'Values': ['amzn2-ami-hvm-*']},  # Amazon Linux 2 only
-                    {'Name': 'architecture', 'Values': ['x86_64']}
-                ],
-                MaxResults=50  # Limit results
-            )
-            
+            # Get images from multiple sources for better variety
             images = []
-            for image in response.get('Images', [])[:20]:  # Take only first 20
-                images.append({
-                    'ImageId': image['ImageId'],
-                    'Name': image.get('Name', 'N/A'),
-                    'Description': image.get('Description', 'N/A')[:100],  # Truncate description
-                    'CreationDate': image['CreationDate'],
-                    'State': image['State'],
-                    'Architecture': image['Architecture'],
-                    'PlatformDetails': image.get('PlatformDetails', 'N/A'),
-                    'UsageOperation': image.get('UsageOperation', 'N/A'),
-                    'OwnerId': image['OwnerId'],
-                })
             
-            print(f"[DEBUG] Returning {len(images)} optimized EC2 images")
+            # Try Amazon Linux 2 images first
+            try:
+                amazon_response = self.ec2.describe_images(
+                    Owners=['amazon'],
+                    Filters=[
+                        {'Name': 'state', 'Values': ['available']},
+                        {'Name': 'image-type', 'Values': ['machine']},
+                        {'Name': 'name', 'Values': ['amzn2-ami-hvm-*']},
+                        {'Name': 'architecture', 'Values': ['x86_64']}
+                    ],
+                    MaxResults=10
+                )
+                
+                for image in amazon_response.get('Images', []):
+                    images.append({
+                        'ImageId': image['ImageId'],
+                        'Name': image.get('Name', 'N/A'),
+                        'Description': image.get('Description', 'N/A')[:100],
+                        'CreationDate': image['CreationDate'],
+                        'State': image['State'],
+                        'Architecture': image['Architecture'],
+                        'PlatformDetails': image.get('PlatformDetails', 'Linux/UNIX'),
+                        'UsageOperation': image.get('UsageOperation', 'N/A'),
+                        'OwnerId': image['OwnerId'],
+                        'OS': 'Amazon Linux 2',
+                        'OSFamily': 'Linux'
+                    })
+            except Exception as e:
+                print(f"[DEBUG] Amazon Linux 2 images not found: {e}")
+            
+            # Try Ubuntu images
+            try:
+                ubuntu_response = self.ec2.describe_images(
+                    Owners=['099720109477'],  # Canonical (Ubuntu)
+                    Filters=[
+                        {'Name': 'state', 'Values': ['available']},
+                        {'Name': 'image-type', 'Values': ['machine']},
+                        {'Name': 'name', 'Values': ['ubuntu/images/hvm-ssd/ubuntu-focal-20.04-amd64-server-*']},
+                        {'Name': 'architecture', 'Values': ['x86_64']}
+                    ],
+                    MaxResults=5
+                )
+                
+                for image in ubuntu_response.get('Images', []):
+                    images.append({
+                        'ImageId': image['ImageId'],
+                        'Name': image.get('Name', 'N/A'),
+                        'Description': image.get('Description', 'N/A')[:100],
+                        'CreationDate': image['CreationDate'],
+                        'State': image['State'],
+                        'Architecture': image['Architecture'],
+                        'PlatformDetails': image.get('PlatformDetails', 'Linux/UNIX'),
+                        'UsageOperation': image.get('UsageOperation', 'N/A'),
+                        'OwnerId': image['OwnerId'],
+                        'OS': 'Ubuntu 20.04 LTS',
+                        'OSFamily': 'Linux'
+                    })
+            except Exception as e:
+                print(f"[DEBUG] Ubuntu images not found: {e}")
+            
+            # Try Windows images
+            try:
+                windows_response = self.ec2.describe_images(
+                    Owners=['amazon'],
+                    Filters=[
+                        {'Name': 'state', 'Values': ['available']},
+                        {'Name': 'image-type', 'Values': ['machine']},
+                        {'Name': 'name', 'Values': ['Windows_Server-2019-English-Full-Base-*']},
+                        {'Name': 'architecture', 'Values': ['x86_64']}
+                    ],
+                    MaxResults=5
+                )
+                
+                for image in windows_response.get('Images', []):
+                    images.append({
+                        'ImageId': image['ImageId'],
+                        'Name': image.get('Name', 'N/A'),
+                        'Description': image.get('Description', 'N/A')[:100],
+                        'CreationDate': image['CreationDate'],
+                        'State': image['State'],
+                        'Architecture': image['Architecture'],
+                        'PlatformDetails': image.get('PlatformDetails', 'Windows'),
+                        'UsageOperation': image.get('UsageOperation', 'N/A'),
+                        'OwnerId': image['OwnerId'],
+                        'OS': 'Windows Server 2019',
+                        'OSFamily': 'Windows'
+                    })
+            except Exception as e:
+                print(f"[DEBUG] Windows images not found: {e}")
+            
+            # If no specific images found, get any available images as fallback
+            if len(images) == 0:
+                print(f"[DEBUG] No specific images found, getting any available images as fallback")
+                try:
+                    fallback_response = self.ec2.describe_images(
+                        Owners=['amazon'],
+                        Filters=[
+                            {'Name': 'state', 'Values': ['available']},
+                            {'Name': 'image-type', 'Values': ['machine']},
+                            {'Name': 'architecture', 'Values': ['x86_64']}
+                        ],
+                        MaxResults=10
+                    )
+                    
+                    for image in fallback_response.get('Images', []):
+                        # Determine OS based on name
+                        name = image.get('Name', '').lower()
+                        if 'amzn' in name or 'amazon' in name:
+                            os_name = 'Amazon Linux'
+                            os_family = 'Linux'
+                        elif 'ubuntu' in name:
+                            os_name = 'Ubuntu'
+                            os_family = 'Linux'
+                        elif 'windows' in name:
+                            os_name = 'Windows'
+                            os_family = 'Windows'
+                        else:
+                            os_name = 'Linux'
+                            os_family = 'Linux'
+                        
+                        images.append({
+                            'ImageId': image['ImageId'],
+                            'Name': image.get('Name', 'N/A'),
+                            'Description': image.get('Description', 'N/A')[:100],
+                            'CreationDate': image['CreationDate'],
+                            'State': image['State'],
+                            'Architecture': image['Architecture'],
+                            'PlatformDetails': image.get('PlatformDetails', 'Linux/UNIX'),
+                            'UsageOperation': image.get('UsageOperation', 'N/A'),
+                            'OwnerId': image['OwnerId'],
+                            'OS': os_name,
+                            'OSFamily': os_family
+                        })
+                except Exception as e:
+                    print(f"[DEBUG] Fallback images not found: {e}")
+            
+            # Sort by creation date (newest first)
+            images.sort(key=lambda x: x['CreationDate'], reverse=True)
+            
+            print(f"[DEBUG] Returning {len(images)} categorized EC2 images")
             return images
             
         except ClientError as e:
             await self.handle_aws_error(e)
+
+    async def get_instance_types(self) -> List[Dict]:
+        """Get available EC2 instance types for dropdown selection"""
+        try:
+            print(f"[DEBUG] Getting EC2 instance types")
+            
+            # Common instance types organized by category
+            instance_types = [
+                # General Purpose
+                {'type': 't2.micro', 'name': 't2.micro', 'vcpus': 1, 'memory': 1, 'category': 'General Purpose', 'description': '1 vCPU, 1 GiB RAM - Free tier eligible'},
+                {'type': 't2.small', 'name': 't2.small', 'vcpus': 1, 'memory': 2, 'category': 'General Purpose', 'description': '1 vCPU, 2 GiB RAM'},
+                {'type': 't2.medium', 'name': 't2.medium', 'vcpus': 2, 'memory': 4, 'category': 'General Purpose', 'description': '2 vCPUs, 4 GiB RAM'},
+                {'type': 't2.large', 'name': 't2.large', 'vcpus': 2, 'memory': 8, 'category': 'General Purpose', 'description': '2 vCPUs, 8 GiB RAM'},
+                {'type': 't3.micro', 'name': 't3.micro', 'vcpus': 2, 'memory': 1, 'category': 'General Purpose', 'description': '2 vCPUs, 1 GiB RAM - Burstable'},
+                {'type': 't3.small', 'name': 't3.small', 'vcpus': 2, 'memory': 2, 'category': 'General Purpose', 'description': '2 vCPUs, 2 GiB RAM - Burstable'},
+                {'type': 't3.medium', 'name': 't3.medium', 'vcpus': 2, 'memory': 4, 'category': 'General Purpose', 'description': '2 vCPUs, 4 GiB RAM - Burstable'},
+                {'type': 't3.large', 'name': 't3.large', 'vcpus': 2, 'memory': 8, 'category': 'General Purpose', 'description': '2 vCPUs, 8 GiB RAM - Burstable'},
+                
+                # Compute Optimized
+                {'type': 'c5.large', 'name': 'c5.large', 'vcpus': 2, 'memory': 4, 'category': 'Compute Optimized', 'description': '2 vCPUs, 4 GiB RAM - High performance'},
+                {'type': 'c5.xlarge', 'name': 'c5.xlarge', 'vcpus': 4, 'memory': 8, 'category': 'Compute Optimized', 'description': '4 vCPUs, 8 GiB RAM - High performance'},
+                {'type': 'c5.2xlarge', 'name': 'c5.2xlarge', 'vcpus': 8, 'memory': 16, 'category': 'Compute Optimized', 'description': '8 vCPUs, 16 GiB RAM - High performance'},
+                
+                # Memory Optimized
+                {'type': 'r5.large', 'name': 'r5.large', 'vcpus': 2, 'memory': 16, 'category': 'Memory Optimized', 'description': '2 vCPUs, 16 GiB RAM - Memory intensive'},
+                {'type': 'r5.xlarge', 'name': 'r5.xlarge', 'vcpus': 4, 'memory': 32, 'category': 'Memory Optimized', 'description': '4 vCPUs, 32 GiB RAM - Memory intensive'},
+                {'type': 'r5.2xlarge', 'name': 'r5.2xlarge', 'vcpus': 8, 'memory': 64, 'category': 'Memory Optimized', 'description': '8 vCPUs, 64 GiB RAM - Memory intensive'},
+                
+                # Storage Optimized
+                {'type': 'i3.large', 'name': 'i3.large', 'vcpus': 2, 'memory': 15.25, 'category': 'Storage Optimized', 'description': '2 vCPUs, 15.25 GiB RAM - High IOPS SSD'},
+                {'type': 'i3.xlarge', 'name': 'i3.xlarge', 'vcpus': 4, 'memory': 30.5, 'category': 'Storage Optimized', 'description': '4 vCPUs, 30.5 GiB RAM - High IOPS SSD'},
+            ]
+            
+            print(f"[DEBUG] Returning {len(instance_types)} instance types")
+            return instance_types
+            
+        except Exception as e:
+            print(f"[DEBUG] Error getting instance types: {str(e)}")
+            # Return basic instance types as fallback
+            return [
+                {'type': 't2.micro', 'name': 't2.micro', 'vcpus': 1, 'memory': 1, 'category': 'General Purpose', 'description': '1 vCPU, 1 GiB RAM - Free tier eligible'},
+                {'type': 't2.small', 'name': 't2.small', 'vcpus': 1, 'memory': 2, 'category': 'General Purpose', 'description': '1 vCPU, 2 GiB RAM'},
+                {'type': 't2.medium', 'name': 't2.medium', 'vcpus': 2, 'memory': 4, 'category': 'General Purpose', 'description': '2 vCPUs, 4 GiB RAM'},
+            ]
+
+    async def get_rds_instance_classes(self) -> List[Dict]:
+        """Get available RDS instance classes for dropdown selection"""
+        try:
+            print(f"[DEBUG] Getting RDS instance classes")
+            
+            # Common RDS instance classes organized by category
+            instance_classes = [
+                # General Purpose - T3
+                {'instance_class': 'db.t3.micro', 'name': 'db.t3.micro', 'vcpus': 2, 'memory': 1, 'category': 'General Purpose', 'description': '2 vCPUs, 1 GiB RAM - Burstable performance'},
+                {'instance_class': 'db.t3.small', 'name': 'db.t3.small', 'vcpus': 2, 'memory': 2, 'category': 'General Purpose', 'description': '2 vCPUs, 2 GiB RAM - Burstable performance'},
+                {'instance_class': 'db.t3.medium', 'name': 'db.t3.medium', 'vcpus': 2, 'memory': 4, 'category': 'General Purpose', 'description': '2 vCPUs, 4 GiB RAM - Burstable performance'},
+                {'instance_class': 'db.t3.large', 'name': 'db.t3.large', 'vcpus': 2, 'memory': 8, 'category': 'General Purpose', 'description': '2 vCPUs, 8 GiB RAM - Burstable performance'},
+                
+                # General Purpose - T2
+                {'instance_class': 'db.t2.micro', 'name': 'db.t2.micro', 'vcpus': 1, 'memory': 1, 'category': 'General Purpose', 'description': '1 vCPU, 1 GiB RAM - Free tier eligible'},
+                {'instance_class': 'db.t2.small', 'name': 'db.t2.small', 'vcpus': 1, 'memory': 2, 'category': 'General Purpose', 'description': '1 vCPU, 2 GiB RAM'},
+                {'instance_class': 'db.t2.medium', 'name': 'db.t2.medium', 'vcpus': 2, 'memory': 4, 'category': 'General Purpose', 'description': '2 vCPUs, 4 GiB RAM'},
+                {'instance_class': 'db.t2.large', 'name': 'db.t2.large', 'vcpus': 2, 'memory': 8, 'category': 'General Purpose', 'description': '2 vCPUs, 8 GiB RAM'},
+                
+                # Memory Optimized
+                {'instance_class': 'db.r5.large', 'name': 'db.r5.large', 'vcpus': 2, 'memory': 16, 'category': 'Memory Optimized', 'description': '2 vCPUs, 16 GiB RAM - Memory intensive'},
+                {'instance_class': 'db.r5.xlarge', 'name': 'db.r5.xlarge', 'vcpus': 4, 'memory': 32, 'category': 'Memory Optimized', 'description': '4 vCPUs, 32 GiB RAM - Memory intensive'},
+                {'instance_class': 'db.r5.2xlarge', 'name': 'db.r5.2xlarge', 'vcpus': 8, 'memory': 64, 'category': 'Memory Optimized', 'description': '8 vCPUs, 64 GiB RAM - Memory intensive'},
+                
+                # Compute Optimized
+                {'instance_class': 'db.c5.large', 'name': 'db.c5.large', 'vcpus': 2, 'memory': 4, 'category': 'Compute Optimized', 'description': '2 vCPUs, 4 GiB RAM - High performance'},
+                {'instance_class': 'db.c5.xlarge', 'name': 'db.c5.xlarge', 'vcpus': 4, 'memory': 8, 'category': 'Compute Optimized', 'description': '4 vCPUs, 8 GiB RAM - High performance'},
+                {'instance_class': 'db.c5.2xlarge', 'name': 'db.c5.2xlarge', 'vcpus': 8, 'memory': 16, 'category': 'Compute Optimized', 'description': '8 vCPUs, 16 GiB RAM - High performance'},
+            ]
+            
+            print(f"[DEBUG] Returning {len(instance_classes)} RDS instance classes")
+            return instance_classes
+            
+        except Exception as e:
+            print(f"[DEBUG] Error getting RDS instance classes: {str(e)}")
+            # Return basic instance classes as fallback
+            return [
+                {'instance_class': 'db.t2.micro', 'name': 'db.t2.micro', 'vcpus': 1, 'memory': 1, 'category': 'General Purpose', 'description': '1 vCPU, 1 GiB RAM - Free tier eligible'},
+                {'instance_class': 'db.t2.small', 'name': 'db.t2.small', 'vcpus': 1, 'memory': 2, 'category': 'General Purpose', 'description': '1 vCPU, 2 GiB RAM'},
+                {'instance_class': 'db.t3.medium', 'name': 'db.t3.medium', 'vcpus': 2, 'memory': 4, 'category': 'General Purpose', 'description': '2 vCPUs, 4 GiB RAM - Burstable performance'},
+            ]
+
+    async def get_rds_engines(self) -> List[Dict]:
+        """Get available RDS database engines for dropdown selection"""
+        try:
+            print(f"[DEBUG] Getting RDS database engines")
+            
+            # Common RDS database engines
+            engines = [
+                {'engine': 'mysql', 'name': 'MySQL', 'version': '8.0', 'description': 'MySQL 8.0 - Popular open-source database'},
+                {'engine': 'postgres', 'name': 'PostgreSQL', 'version': '15.4', 'description': 'PostgreSQL 15.4 - Advanced open-source database'},
+                {'engine': 'mariadb', 'name': 'MariaDB', 'version': '10.11', 'description': 'MariaDB 10.11 - MySQL-compatible database'},
+                {'engine': 'oracle-ee', 'name': 'Oracle Enterprise', 'version': '19.0.0.0', 'description': 'Oracle Database 19c Enterprise Edition'},
+                {'engine': 'oracle-se2', 'name': 'Oracle Standard', 'version': '19.0.0.0', 'description': 'Oracle Database 19c Standard Edition Two'},
+                {'engine': 'sqlserver-ex', 'name': 'SQL Server Express', 'version': '15.00.4236.7', 'description': 'SQL Server 2019 Express Edition'},
+                {'engine': 'sqlserver-web', 'name': 'SQL Server Web', 'version': '15.00.4236.7', 'description': 'SQL Server 2019 Web Edition'},
+                {'engine': 'sqlserver-se', 'name': 'SQL Server Standard', 'version': '15.00.4236.7', 'description': 'SQL Server 2019 Standard Edition'},
+                {'engine': 'sqlserver-ee', 'name': 'SQL Server Enterprise', 'version': '15.00.4236.7', 'description': 'SQL Server 2019 Enterprise Edition'},
+            ]
+            
+            print(f"[DEBUG] Returning {len(engines)} RDS database engines")
+            return engines
+            
+        except Exception as e:
+            print(f"[DEBUG] Error getting RDS database engines: {str(e)}")
+            # Return basic engines as fallback
+            return [
+                {'engine': 'mysql', 'name': 'MySQL', 'version': '8.0', 'description': 'MySQL 8.0 - Popular open-source database'},
+                {'engine': 'postgres', 'name': 'PostgreSQL', 'version': '15.4', 'description': 'PostgreSQL 15.4 - Advanced open-source database'},
+                {'engine': 'mariadb', 'name': 'MariaDB', 'version': '10.11', 'description': 'MariaDB 10.11 - MySQL-compatible database'},
+            ]
 
     async def create_s3_bucket(self, bucket_name: str, region: Optional[str] = None):
         try:

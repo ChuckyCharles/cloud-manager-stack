@@ -4,20 +4,74 @@ import { awsService } from '../../../api/services/awsService.ts';
 import { ToastContainer, toast } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 
-// EC2 Launch Modal Component
+// EC2 Launch Modal Component with Dropdowns
 const EC2LaunchModal = ({ show, onClose, onLaunch }) => {
-    const [imageId, setImageId] = useState('ami-0abcdef1234567890'); // Example AMI ID
-    const [instanceType, setInstanceType] = useState('t2.micro');
+    const [instanceName, setInstanceName] = useState('');
+    const [imageId, setImageId] = useState('');
+    const [instanceType, setInstanceType] = useState('');
     const [keyName, setKeyName] = useState('');
+    const [loading, setLoading] = useState(false);
+    
+    // New state for dropdowns
+    const [images, setImages] = useState([]);
+    const [instanceTypes, setInstanceTypes] = useState([]);
+    const [loadingImages, setLoadingImages] = useState(false);
+    const [loadingInstanceTypes, setLoadingInstanceTypes] = useState(false);
+    const [imagesError, setImagesError] = useState('');
+
+    // Load images and instance types when modal opens
+    useEffect(() => {
+        if (show) {
+            loadImages();
+            loadInstanceTypes();
+        }
+    }, [show]);
+
+    const loadImages = async () => {
+        setLoadingImages(true);
+        setImagesError('');
+        try {
+            const imagesData = await awsService.getEC2Images();
+            setImages(imagesData);
+            if (imagesData.length === 0) {
+                setImagesError('No AMI images found. Please configure AWS credentials in the backend.');
+            }
+        } catch (err) {
+            console.error('Error loading images:', err);
+            setImagesError('Failed to load AMI images. Please check AWS credentials configuration.');
+        } finally {
+            setLoadingImages(false);
+        }
+    };
+
+    const loadInstanceTypes = async () => {
+        setLoadingInstanceTypes(true);
+        try {
+            const typesData = await awsService.getInstanceTypes();
+            setInstanceTypes(typesData);
+        } catch (err) {
+            console.error('Error loading instance types:', err);
+        } finally {
+            setLoadingInstanceTypes(false);
+        }
+    };
 
     const handleSubmit = async () => {
-        const payload = {
-            image_id: imageId,
-            instance_type: instanceType,
-            key_name: keyName || undefined, // Send undefined if empty
-        };
-        await onLaunch(payload);
-        onClose();
+        setLoading(true);
+        try {
+            const payload = {
+                image_id: imageId,
+                instance_type: instanceType,
+                key_name: keyName || undefined,
+                instance_name: instanceName || undefined,
+            };
+            await onLaunch(payload);
+            onClose();
+        } catch (error) {
+            console.error('Launch error:', error);
+        } finally {
+            setLoading(false);
+        }
     };
 
     if (!show) return null;
@@ -27,22 +81,94 @@ const EC2LaunchModal = ({ show, onClose, onLaunch }) => {
             <div className="bg-white p-6 rounded-lg shadow-lg w-full max-w-md">
                 <h2 className="text-xl font-semibold mb-4">Launch EC2 Instance</h2>
                 <div className="space-y-4">
+                    {/* Instance Name */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700">Image ID (AMI)</label>
-                        <input type="text" value={imageId} onChange={(e) => setImageId(e.target.value)} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" placeholder="e.g., ami-0abcdef1234567890" />
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Instance Name (Optional)
+                        </label>
+                        <input
+                            type="text"
+                            value={instanceName}
+                            onChange={(e) => setInstanceName(e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            placeholder="e.g., my-web-server"
+                        />
                     </div>
+
+                    {/* AMI/OS Selection */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700">Instance Type</label>
-                        <input type="text" value={instanceType} onChange={(e) => setInstanceType(e.target.value)} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" placeholder="e.g., t2.micro" />
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Operating System (AMI)
+                        </label>
+                        <select
+                            value={imageId}
+                            onChange={(e) => setImageId(e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            required
+                            disabled={loadingImages}
+                        >
+                            <option value="">Select an operating system...</option>
+                            {images.map((image) => (
+                                <option key={image.ImageId} value={image.ImageId}>
+                                    {image.OS || image.Name} - {image.ImageId}
+                                </option>
+                            ))}
+                        </select>
+                        {loadingImages && <p className="text-sm text-gray-500 mt-1">Loading operating systems...</p>}
+                        {imagesError && <p className="text-sm text-red-500 mt-1">{imagesError}</p>}
                     </div>
+
+                    {/* Instance Type Selection */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700">Key Pair Name (Optional)</label>
-                        <input type="text" value={keyName} onChange={(e) => setKeyName(e.target.value)} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" placeholder="e.g., my-key-pair" />
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Instance Type
+                        </label>
+                        <select
+                            value={instanceType}
+                            onChange={(e) => setInstanceType(e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            required
+                            disabled={loadingInstanceTypes}
+                        >
+                            <option value="">Select an instance type...</option>
+                            {instanceTypes.map((type) => (
+                                <option key={type.type} value={type.type}>
+                                    {type.name} - {type.description}
+                                </option>
+                            ))}
+                        </select>
+                        {loadingInstanceTypes && <p className="text-sm text-gray-500 mt-1">Loading instance types...</p>}
+                    </div>
+
+                    {/* Key Pair (Optional) */}
+                    <div>
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Key Pair Name (Optional)
+                        </label>
+                        <input
+                            type="text"
+                            value={keyName}
+                            onChange={(e) => setKeyName(e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            placeholder="e.g., my-key-pair"
+                        />
                     </div>
                 </div>
                 <div className="mt-6 flex justify-end space-x-3">
-                    <button onClick={onClose} className="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300">Cancel</button>
-                    <button onClick={handleSubmit} className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">Launch</button>
+                    <button 
+                        onClick={onClose} 
+                        className="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300"
+                        disabled={loading}
+                    >
+                        Cancel
+                    </button>
+                    <button 
+                        onClick={handleSubmit} 
+                        className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                        disabled={loading || loadingImages || loadingInstanceTypes || !imageId || !instanceType}
+                    >
+                        {loading ? 'Launching...' : 'Launch'}
+                    </button>
                 </div>
             </div>
         </div>
@@ -88,26 +214,72 @@ const S3CreateBucketModal = ({ show, onClose, onCreate }) => {
     );
 };
 
-// RDS Create Database Modal Component
+// RDS Create Database Modal Component with Dropdowns
 const RDSCreateDatabaseModal = ({ show, onClose, onCreate }) => {
     const [dbInstanceIdentifier, setDbInstanceIdentifier] = useState('');
-    const [dbInstanceClass, setDbInstanceClass] = useState('db.t2.micro');
-    const [engine, setEngine] = useState('mysql');
+    const [dbInstanceClass, setDbInstanceClass] = useState('');
+    const [engine, setEngine] = useState('');
     const [masterUsername, setMasterUsername] = useState('');
     const [masterUserPassword, setMasterUserPassword] = useState('');
     const [allocatedStorage, setAllocatedStorage] = useState(20);
+    const [loading, setLoading] = useState(false);
+    
+    // New state for dropdowns
+    const [instanceClasses, setInstanceClasses] = useState([]);
+    const [engines, setEngines] = useState([]);
+    const [loadingInstanceClasses, setLoadingInstanceClasses] = useState(false);
+    const [loadingEngines, setLoadingEngines] = useState(false);
+
+    // Load data when modal opens
+    useEffect(() => {
+        if (show) {
+            loadInstanceClasses();
+            loadEngines();
+        }
+    }, [show]);
+
+    const loadInstanceClasses = async () => {
+        setLoadingInstanceClasses(true);
+        try {
+            const classesData = await awsService.getRDSInstanceClasses();
+            setInstanceClasses(classesData);
+        } catch (err) {
+            console.error('Error loading RDS instance classes:', err);
+        } finally {
+            setLoadingInstanceClasses(false);
+        }
+    };
+
+    const loadEngines = async () => {
+        setLoadingEngines(true);
+        try {
+            const enginesData = await awsService.getRDSEngines();
+            setEngines(enginesData);
+        } catch (err) {
+            console.error('Error loading RDS engines:', err);
+        } finally {
+            setLoadingEngines(false);
+        }
+    };
 
     const handleSubmit = async () => {
-        const payload = {
-            db_instance_identifier: dbInstanceIdentifier,
-            db_instance_class: dbInstanceClass,
-            engine: engine,
-            master_username: masterUsername,
-            master_user_password: masterUserPassword,
-            allocated_storage: allocatedStorage,
-        };
-        await onCreate(payload);
-        onClose();
+        setLoading(true);
+        try {
+            const payload = {
+                db_instance_identifier: dbInstanceIdentifier,
+                db_instance_class: dbInstanceClass,
+                engine: engine,
+                master_username: masterUsername,
+                master_user_password: masterUserPassword,
+                allocated_storage: allocatedStorage,
+            };
+            await onCreate(payload);
+            onClose();
+        } catch (error) {
+            console.error('Create RDS error:', error);
+        } finally {
+            setLoading(false);
+        }
     };
 
     if (!show) return null;
@@ -117,34 +289,126 @@ const RDSCreateDatabaseModal = ({ show, onClose, onCreate }) => {
             <div className="bg-white p-6 rounded-lg shadow-lg w-full max-w-md">
                 <h2 className="text-xl font-semibold mb-4">Create RDS Database</h2>
                 <div className="space-y-4">
+                    {/* DB Instance Identifier */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700">DB Instance Identifier</label>
-                        <input type="text" value={dbInstanceIdentifier} onChange={(e) => setDbInstanceIdentifier(e.target.value)} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" placeholder="Your unique DB instance name" />
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                            DB Instance Identifier
+                        </label>
+                        <input
+                            type="text"
+                            value={dbInstanceIdentifier}
+                            onChange={(e) => setDbInstanceIdentifier(e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            placeholder="Your unique DB instance name"
+                            required
+                        />
                     </div>
+
+                    {/* DB Instance Class Dropdown */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700">DB Instance Class</label>
-                        <input type="text" value={dbInstanceClass} onChange={(e) => setDbInstanceClass(e.target.value)} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" placeholder="e.g., db.t2.micro" />
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                            DB Instance Class
+                        </label>
+                        <select
+                            value={dbInstanceClass}
+                            onChange={(e) => setDbInstanceClass(e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            required
+                            disabled={loadingInstanceClasses}
+                        >
+                            <option value="">Select an instance class...</option>
+                            {instanceClasses.map((instanceClass) => (
+                                <option key={instanceClass.instance_class} value={instanceClass.instance_class}>
+                                    {instanceClass.name} - {instanceClass.description}
+                                </option>
+                            ))}
+                        </select>
+                        {loadingInstanceClasses && <p className="text-sm text-gray-500 mt-1">Loading instance classes...</p>}
                     </div>
+
+                    {/* Engine Dropdown */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700">Engine</label>
-                        <input type="text" value={engine} onChange={(e) => setEngine(e.target.value)} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" placeholder="e.g., mysql, postgres" />
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Database Engine
+                        </label>
+                        <select
+                            value={engine}
+                            onChange={(e) => setEngine(e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            required
+                            disabled={loadingEngines}
+                        >
+                            <option value="">Select a database engine...</option>
+                            {engines.map((engineOption) => (
+                                <option key={engineOption.engine} value={engineOption.engine}>
+                                    {engineOption.name} {engineOption.version} - {engineOption.description}
+                                </option>
+                            ))}
+                        </select>
+                        {loadingEngines && <p className="text-sm text-gray-500 mt-1">Loading database engines...</p>}
                     </div>
+
+                    {/* Master Username */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700">Master Username</label>
-                        <input type="text" value={masterUsername} onChange={(e) => setMasterUsername(e.target.value)} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" />
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Master Username
+                        </label>
+                        <input
+                            type="text"
+                            value={masterUsername}
+                            onChange={(e) => setMasterUsername(e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            placeholder="Database admin username"
+                            required
+                        />
                     </div>
+
+                    {/* Master User Password */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700">Master User Password</label>
-                        <input type="password" value={masterUserPassword} onChange={(e) => setMasterUserPassword(e.target.value)} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" />
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Master User Password
+                        </label>
+                        <input
+                            type="password"
+                            value={masterUserPassword}
+                            onChange={(e) => setMasterUserPassword(e.target.value)}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            placeholder="Database admin password"
+                            required
+                        />
                     </div>
+
+                    {/* Allocated Storage */}
                     <div>
-                        <label className="block text-sm font-medium text-gray-700">Allocated Storage (GB)</label>
-                        <input type="number" value={allocatedStorage} onChange={(e) => setAllocatedStorage(parseInt(e.target.value))} className="mt-1 block w-full border border-gray-300 rounded-md shadow-sm p-2" />
+                        <label className="block text-sm font-medium text-gray-700 mb-2">
+                            Allocated Storage (GB)
+                        </label>
+                        <input
+                            type="number"
+                            value={allocatedStorage}
+                            onChange={(e) => setAllocatedStorage(parseInt(e.target.value))}
+                            className="w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500"
+                            min="20"
+                            max="65536"
+                            required
+                        />
                     </div>
                 </div>
                 <div className="mt-6 flex justify-end space-x-3">
-                    <button onClick={onClose} className="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300">Cancel</button>
-                    <button onClick={handleSubmit} className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700">Create</button>
+                    <button
+                        onClick={onClose}
+                        className="px-4 py-2 bg-gray-200 text-gray-800 rounded-md hover:bg-gray-300"
+                        disabled={loading}
+                    >
+                        Cancel
+                    </button>
+                    <button
+                        onClick={handleSubmit}
+                        className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed"
+                        disabled={loading || loadingInstanceClasses || loadingEngines || !dbInstanceIdentifier || !dbInstanceClass || !engine || !masterUsername || !masterUserPassword}
+                    >
+                        {loading ? 'Creating...' : 'Create'}
+                    </button>
                 </div>
             </div>
         </div>

@@ -32,31 +32,89 @@ class CostClient:
 
     async def get_aws_daily_costs(self, time_period_start: str, time_period_end: str) -> List[Dict]:
         if not self.client:
+            print("[DEBUG] Cost Explorer client not available")
             return []
         
         try:
-            response = self.client.get_cost_and_usage(
-                TimePeriod={
-                    'Start': time_period_start,
-                    'End': time_period_end
-                },
-                Granularity='DAILY',
-                Metrics=['UnblendedCost'],
-                GroupBy=[
-                    {'Type': 'DIMENSION', 'Key': 'SERVICE'},
-                    # Add more dimensions as needed, e.g., 'REGION', 'INSTANCE_TYPE'
-                ]
-            )
+            print(f"[DEBUG] Fetching AWS costs from {time_period_start} to {time_period_end}")
+            
+            # Try multiple approaches to get real cost data
+            response = None
+            
+            # Approach 1: Try monthly granularity first (more reliable for current month)
+            try:
+                print(f"[DEBUG] Trying monthly granularity for {time_period_start} to {time_period_end}")
+                response = self.client.get_cost_and_usage(
+                    TimePeriod={
+                        'Start': time_period_start,
+                        'End': time_period_end
+                    },
+                    Granularity='MONTHLY',
+                    Metrics=['UnblendedCost'],
+                    GroupBy=[
+                        {'Type': 'DIMENSION', 'Key': 'SERVICE'}
+                    ]
+                )
+                print(f"[DEBUG] Monthly response: {response}")
+            except Exception as e:
+                print(f"[DEBUG] Monthly approach failed: {e}")
+            
+            # Approach 2: If monthly fails or returns no data, try daily
+            if not response or not response.get('ResultsByTime'):
+                try:
+                    print(f"[DEBUG] Trying daily granularity for {time_period_start} to {time_period_end}")
+                    response = self.client.get_cost_and_usage(
+                        TimePeriod={
+                            'Start': time_period_start,
+                            'End': time_period_end
+                        },
+                        Granularity='DAILY',
+                        Metrics=['UnblendedCost'],
+                        GroupBy=[
+                            {'Type': 'DIMENSION', 'Key': 'SERVICE'}
+                        ]
+                    )
+                    print(f"[DEBUG] Daily response: {response}")
+                except Exception as e:
+                    print(f"[DEBUG] Daily approach failed: {e}")
+            
+            # Approach 3: If still no data, try with a broader date range (current month + next month)
+            if not response or not response.get('ResultsByTime'):
+                try:
+                    from datetime import datetime, timedelta
+                    start_date = datetime.strptime(time_period_start, '%Y-%m-%d')
+                    end_date = datetime.strptime(time_period_end, '%Y-%m-%d')
+                    
+                    # Extend the end date to next month to capture current month costs
+                    extended_end = end_date + timedelta(days=30)
+                    extended_end_str = extended_end.strftime('%Y-%m-%d')
+                    
+                    print(f"[DEBUG] Trying extended date range: {time_period_start} to {extended_end_str}")
+                    response = self.client.get_cost_and_usage(
+                        TimePeriod={
+                            'Start': time_period_start,
+                            'End': extended_end_str
+                        },
+                        Granularity='MONTHLY',
+                        Metrics=['UnblendedCost'],
+                        GroupBy=[
+                            {'Type': 'DIMENSION', 'Key': 'SERVICE'}
+                        ]
+                    )
+                    print(f"[DEBUG] Extended response: {response}")
+                except Exception as e:
+                    print(f"[DEBUG] Extended approach failed: {e}")
+            
+            if not response or not response.get('ResultsByTime'):
+                print("[DEBUG] All approaches failed, returning empty results")
+                return []
             
             formatted_results = []
             for result_by_time in response.get('ResultsByTime', []):
-                total_cost_data = result_by_time.get('Total', {}).get('UnblendedCost', {})
-                total_cost = {
-                    "amount": total_cost_data.get('Amount', '0.0'),
-                    "unit": total_cost_data.get('Unit', 'USD')
-                }
-                
+                # Calculate total from grouped services (this is more reliable than API total)
+                total_amount = 0.0
                 grouped_by = []
+                
                 for group in result_by_time.get('Groups', []):
                     key_list = group.get('Keys', [])
                     key = key_list[0] if key_list else "N/A Service"
@@ -66,12 +124,39 @@ class CostClient:
 
                     metrics_data = group.get('Metrics', {})
                     unblended_cost_metric = metrics_data.get('UnblendedCost', {})
-                    value = unblended_cost_metric.get('Amount', '0.0')
+                    value = float(unblended_cost_metric.get('Amount', '0.0'))
+                    
+                    # Add to total
+                    total_amount += value
 
-                    grouped_by.append({
-                        "key": key,
-                        "value": value
-                    })
+                    # Only include services with actual costs
+                    if value > 0:
+                        grouped_by.append({
+                            "key": key,
+                            "value": str(round(value, 4))
+                        })
+                
+                # Log the actual data we're getting from AWS
+                time_period = result_by_time.get('TimePeriod', {})
+                start_date = time_period.get('Start', '')
+                print(f"[DEBUG] Processing period {start_date}: calculated_total=${total_amount:.4f}")
+                
+                # Check if this is current month with no data (AWS Cost Explorer delay)
+                from datetime import datetime
+                current_date = datetime.now()
+                period_date = datetime.strptime(start_date, '%Y-%m-%d')
+                
+                # If it's current month and we have very small amounts, it's likely a data delay
+                if (period_date.year == current_date.year and 
+                    period_date.month == current_date.month and 
+                    abs(total_amount) < 0.01):
+                    print(f"[DEBUG] Current month data delay detected for {start_date} - AWS Cost Explorer may have 24-48 hour delays")
+                
+                # Use calculated total (more reliable than API total)
+                total_cost = {
+                    "amount": str(round(total_amount, 4)),
+                    "unit": "USD"
+                }
                 
                 formatted_results.append({
                     "time_period_start": result_by_time.get('TimePeriod', {}).get('Start'),
