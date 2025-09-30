@@ -15,9 +15,9 @@ class EC2Instance(BaseModel):
         from_attributes = True
 
 class S3Bucket(BaseModel):
-    Name: str
-    CreationDate: datetime
-    Owner: Optional[dict] = None
+    name: str
+    creation_date: datetime
+    region: Optional[str] = None
 
     class Config:
         from_attributes = True
@@ -45,6 +45,7 @@ class EC2LaunchRequest(BaseModel):
     min_count: int = 1
     max_count: int = 1
     key_name: Optional[str] = None
+    username: Optional[str] = None
 
 class S3BucketCreateRequest(BaseModel):
     bucket_name: str

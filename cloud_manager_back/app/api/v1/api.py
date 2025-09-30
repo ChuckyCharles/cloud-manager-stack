@@ -1,6 +1,8 @@
 from fastapi import APIRouter
 from app.api.v1.endpoints import auth
 from app.api.v1.endpoints import aws
+from app.api.v1.endpoints import azure
+from app.api.v1.endpoints import gcp
 from app.api.v1.endpoints import kubernetes
 from app.api.v1.endpoints import vmware
 from app.api.v1.endpoints import openstack
@@ -11,6 +13,8 @@ api_router = APIRouter()
 
 api_router.include_router(auth.router, prefix="/auth", tags=["authentication"])
 api_router.include_router(aws.router, prefix="/aws", tags=["aws"])
+api_router.include_router(azure.router, prefix="/azure", tags=["azure"])
+api_router.include_router(gcp.router, prefix="/gcp", tags=["gcp"])
 api_router.include_router(kubernetes.router, prefix="/kubernetes", tags=["kubernetes"])
 api_router.include_router(vmware.router, prefix="/vmware", tags=["vmware"])
 api_router.include_router(openstack.router, prefix="/openstack", tags=["openstack"])

@@ -124,7 +124,8 @@ async def launch_ec2_instance(
             instance_type=request.instance_type,
             min_count=request.min_count,
             max_count=request.max_count,
-            key_name=request.key_name
+            key_name=request.key_name,
+            username=request.username
         )
         return {"message": "EC2 instance launched successfully", "instances": response}
     except HTTPException as e:

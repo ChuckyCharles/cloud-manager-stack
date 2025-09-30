@@ -271,7 +271,7 @@ class AWSClient:
         except ClientError as e:
             await self.handle_aws_error(e)
 
-    async def launch_instance(self, image_id: str, instance_type: str, min_count: int = 1, max_count: int = 1, key_name: Optional[str] = None):
+    async def launch_instance(self, image_id: str, instance_type: str, min_count: int = 1, max_count: int = 1, key_name: Optional[str] = None, username: Optional[str] = None):
         try:
             params = {
                 "ImageId": image_id,
@@ -281,6 +281,19 @@ class AWSClient:
             }
             if key_name:
                 params["KeyName"] = key_name
+
+            # If username is provided, create user data script to create the user
+            if username:
+                user_data_script = f"""#!/bin/bash
+useradd -m -s /bin/bash {username}
+echo '{username}:password123' | chpasswd
+usermod -aG sudo {username}
+echo '{username} ALL=(ALL) NOPASSWD:ALL' >> /etc/sudoers.d/{username}
+chmod 0440 /etc/sudoers.d/{username}
+"""
+                import base64
+                params["UserData"] = base64.b64encode(user_data_script.encode()).decode()
+
             response = self.ec2.run_instances(**params)
             return response['Instances']
         except ClientError as e:
@@ -300,7 +313,7 @@ class AWSClient:
                     {'Name': 'name', 'Values': ['amzn2-ami-hvm-*']},  # Amazon Linux 2 only
                     {'Name': 'architecture', 'Values': ['x86_64']}
                 ],
-                MaxItems=50  # Limit results
+                MaxResults=50  # Limit results
             )
             
             images = []
@@ -345,14 +358,36 @@ class AWSClient:
 
     async def create_rds_database(self, db_instance_identifier: str, db_instance_class: str, engine: str, master_username: str, master_user_password: str, allocated_storage: int):
         try:
-            response = self.rds.create_db_instance(
-                DBInstanceIdentifier=db_instance_identifier,
-                DBInstanceClass=db_instance_class,
-                Engine=engine,
-                MasterUsername=master_username,
-                MasterUserPassword=master_user_password,
-                AllocatedStorage=allocated_storage,
-            )
+            # Validate and fix common parameter issues
+            if db_instance_class == "db.t2.micro":
+                # t2.micro is not supported for most engines, use t3.micro instead
+                db_instance_class = "db.t3.micro"
+                print(f"[DEBUG] Changed instance class from db.t2.micro to db.t3.micro for compatibility")
+
+            # Ensure minimum storage requirements
+            if allocated_storage < 20:
+                allocated_storage = 20
+                print(f"[DEBUG] Increased storage to minimum 20GB")
+
+            # Validate engine-specific requirements
+            if engine.lower() == "mysql" and db_instance_class.startswith("db.t2"):
+                db_instance_class = "db.t3.micro"
+                print(f"[DEBUG] Changed MySQL instance class to db.t3.micro (t2 not supported)")
+
+            # Build parameters dynamically to avoid None values
+            params = {
+                'DBInstanceIdentifier': db_instance_identifier,
+                'DBInstanceClass': db_instance_class,
+                'Engine': engine,
+                'MasterUsername': master_username,
+                'MasterUserPassword': master_user_password,
+                'AllocatedStorage': allocated_storage,
+            }
+
+            # Only add optional parameters if they have valid values
+            # For basic RDS creation, we'll let AWS use defaults for VPC settings
+
+            response = self.rds.create_db_instance(**params)
             return response['DBInstance']
         except ClientError as e:
             await self.handle_aws_error(e)

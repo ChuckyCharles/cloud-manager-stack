@@ -49,6 +49,7 @@ class Settings(BaseSettings):
     AZURE_CLIENT_ID: Optional[str] = Field(default=None, env="AZURE_CLIENT_ID")
     AZURE_CLIENT_SECRET: Optional[str] = Field(default=None, env="AZURE_CLIENT_SECRET")
     AZURE_TENANT_ID: Optional[str] = Field(default=None, env="AZURE_TENANT_ID")
+    AZURE_SUBSCRIPTION_ID: Optional[str] = Field(default=None, env="AZURE_SUBSCRIPTION_ID")
     
     # GCP Settings
     GCP_PROJECT_ID: Optional[str] = Field(default=None, env="GCP_PROJECT_ID")
