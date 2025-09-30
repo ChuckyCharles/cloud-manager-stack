@@ -61,7 +61,17 @@ class Settings(BaseSettings):
     
     # Rate Limiting
     RATE_LIMIT_PER_MINUTE: int = Field(default=60, env="RATE_LIMIT_PER_MINUTE")
-    
+
+    # AI Service Settings
+    ANTHROPIC_API_KEY: Optional[str] = Field(default=None, env="ANTHROPIC_API_KEY")
+    AI_PROVIDER: str = Field(default="claude", env="AI_PROVIDER")  # claude, openai, or hybrid
+    AI_MODEL: str = Field(default="claude-3-haiku-20240307", env="AI_MODEL")
+    AI_TEMPERATURE: float = Field(default=0.7, env="AI_TEMPERATURE")
+    AI_MAX_TOKENS: int = Field(default=1000, env="AI_MAX_TOKENS")
+
+    # Redis for AI caching
+    REDIS_CACHE_TTL: int = Field(default=3600, env="REDIS_CACHE_TTL")  # 1 hour
+
     @validator("SECRET_KEY", pre=True)
     def validate_secret_key(cls, v):
         if v == "your-secret-key-here" or len(v) < 32:

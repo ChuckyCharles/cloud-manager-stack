@@ -15,4 +15,7 @@ redis>=4.5.0
 fastapi-cache2>=0.2.1
 pytest>=7.0.0
 httpx>=0.24.0
-kubernetes>=28.1.0 
+kubernetes>=28.1.0
+anthropic>=0.7.0
+# Lightweight semantic similarity (no heavy ML dependencies)
+numpy>=1.21.0
