@@ -18,7 +18,7 @@ pipeline {
         stage("Push Image") {
             steps {
                 script {
-                    echo "Pushing Image to Docker Hub..."
+                    echo "Pushing Image to Docker Hub...."
                     withCredentials([usernamePassword(credentialsId: 'docker-hub logins', passwordVariable: 'PASS', usernameVariable: 'USER')]) {
                         sh "echo $PASS | docker login -u $USER --password-stdin"
                         sh "docker push ${ImageRegistry}/${JOB_NAME}:${BUILD_NUMBER}"
