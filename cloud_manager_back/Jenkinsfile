@@ -1,0 +1,36 @@
+pipeline {
+    agent any
+
+    environment {
+        ImageRegistry = "chuck42chuck"
+    }
+
+    stages {
+
+        stage("Build Image") {
+            steps {
+                dir('cloud_manager_back') {
+                    script {
+                        echo "Building Docker image..."
+                        sh "docker build -t ${ImageRegistry}/${JOB_NAME}:v${BUILD_NUMBER} ."
+                    }
+                }
+            }
+        }
+
+        stage("Push Image") {
+            steps {
+                dir('cloud_manager_back') {
+                    script {
+                        echo "Pushing Docker Image..."
+                        withCredentials([usernamePassword(credentialsId: 'docker-hub logins', passwordVariable: 'PASS', usernameVariable: 'USER')]) {
+                            sh "echo $PASS | docker login -u $USER --password-stdin"
+                            sh "docker push ${ImageRegistry}/${JOB_NAME}:v${BUILD_NUMBER}"
+                        }
+                    }
+                }
+            }
+        }
+
+    }
+}
