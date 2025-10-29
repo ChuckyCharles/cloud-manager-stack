@@ -1,7 +1,7 @@
 pipeline {
     agent any
     tools {
-        sonarScanner 'sonar-scanner' // Ensure this matches the SonarQube Scanner tool name in Jenkins
+        sonarQubeScanner 'sonar-scanner' // Ensure this matches the SonarQube Scanner tool name in Jenkins
     }
   
 
