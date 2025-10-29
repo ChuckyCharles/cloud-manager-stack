@@ -3,7 +3,10 @@ pipeline {
 
     environment {
         ImageRegistry = "chuck42chuck"
+        SONARQUBE_ENV = 'Sonar-server'
     }
+
+    
 
     stages {
 
