@@ -1,5 +1,5 @@
 import React, { useState } from "react";
-import { FaUser, FaSignOutAlt, FaAngleUp, FaAngleDown, FaCloud, FaServer, FaShieldAlt, FaCogs, FaDatabase, FaCloudDownloadAlt, FaChartLine, FaUserLock } from "react-icons/fa";
+import { FaUser, FaSignOutAlt, FaAngleUp, FaAngleDown, FaCloud, FaServer, FaShieldAlt, FaCogs, FaDatabase, FaCloudDownloadAlt, FaChartLine, FaUserLock, FaRobot } from "react-icons/fa";
 import { MdDashboard } from "react-icons/md";
 import { SiKubernetes } from "react-icons/si";
 import desktop from "../assets/desktop-dark.png";
@@ -196,6 +196,12 @@ const Sidebar = ({ isCollapsed, isSidebarOpen, closeSidebar }) => {
                         onClick={() => { navigate("/monitoring"); closeSidebar(); }}
                         icon={<FaCogs />}
                         label="Monitoring"
+                    />
+
+                    <NavItem
+                        onClick={() => { navigate("/ai-assistant"); closeSidebar(); }}
+                        icon={<FaRobot />}
+                        label="AI Assistant"
                     />
 
                     {/* Security */}

@@ -3,12 +3,42 @@ pipeline {
 
     environment {
         ImageRegistry = "chuck42chuck"
-        SONARQUBE_ENV = 'Sonar-server'
+        SONARQUBE_ENV = 'sonar-server' // must match name in Jenkins System Config
     }
 
-    
-
     stages {
+        stage("Checkout") {
+            steps {
+                echo "Cloning repository..."
+                checkout scm
+            }
+        }
+
+        stage("SonarQube Analysis") {
+            steps {
+                dir('cloud_manager_back') {
+                    echo "Running SonarQube analysis..."
+                    withSonarQubeEnv('sonar-server') {
+                        // SonarQube analysis via CLI
+                        sh '''
+                            sonar-scanner \
+                            -Dsonar.projectKey=cloud_manager_back \
+                            -Dsonar.sources=. \
+                            -Dsonar.host.url=$SONAR_HOST_URL \
+                            -Dsonar.login=$SONAR_AUTH_TOKEN
+                        '''
+                    }
+                }
+            }
+        }
+
+        stage("Quality Gate") {
+            steps {
+                timeout(time: 1, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
 
         stage("Build Image") {
             steps {
@@ -25,7 +55,7 @@ pipeline {
             steps {
                 dir('cloud_manager_back') {
                     script {
-                        echo "Pushing Docker Image..."
+                        echo "Pushing Docker image..."
                         withCredentials([usernamePassword(credentialsId: 'docker-hub logins', passwordVariable: 'PASS', usernameVariable: 'USER')]) {
                             sh "echo $PASS | docker login -u $USER --password-stdin"
                             sh "docker push ${ImageRegistry}/${JOB_NAME}:v${BUILD_NUMBER}"
@@ -34,6 +64,5 @@ pipeline {
                 }
             }
         }
-
     }
 }

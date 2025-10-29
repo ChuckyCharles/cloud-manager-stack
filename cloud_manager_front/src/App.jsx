@@ -28,6 +28,7 @@ import ResourceTemplates from "./pages/Resources/Templates";
 import ResourceInventory from "./pages/Resources/Inventory";
 import CostManagement from "./pages/Resources/CostManagement";
 import Monitoring from "./pages/Resources/Monitoring";
+import AIAssistant from "./pages/AIAssistant";
 
 
 import IAMUsers from "./pages/Security/IAM/Users";
@@ -73,6 +74,7 @@ function App() {
             <Route path="/resources/inventory" element={<ResourceInventory />} />
             <Route path="/cost-management" element={<CostManagement />} />
             <Route path="/monitoring" element={<Monitoring />} />
+            <Route path="/ai-assistant" element={<AIAssistant />} />
 
             {/* Security Routes */}
             <Route path="/iam/users" element={<IAMUsers />} />
