@@ -1,5 +1,10 @@
 pipeline {
     agent any
+    tools {
+        sonarScanner 'sonar-scanner' // Ensure this matches the SonarQube Scanner tool name in Jenkins
+    }
+  
+
 
     environment {
         ImageRegistry = "chuck42chuck"
