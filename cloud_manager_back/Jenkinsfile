@@ -30,7 +30,7 @@ pipeline {
                                 ${scannerHome}/bin/sonar-scanner \
                                 -Dsonar.projectKey=cloud_manager_back \
                                 -Dsonar.sources=. \
-                                -Dsonar.exclusions=myenv/**,venv/**,__pycache__/**,**/migrations/**,**/*.log
+                                -Dsonar.exclusions=myenv/**,venv/**,__pycache__/**,**/migrations/**,**/*.log \
                                 -Dsonar.host.url=${SONAR_HOST_URL} \
                                 -Dsonar.login=${SONAR_AUTH_TOKEN}
                             """
