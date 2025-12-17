@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { FaLock, FaEnvelope } from "react-icons/fa";
 import { useAuth } from '../../context/AuthContext';
 import authService from '../../api/services/authService';
+import apiClient from '../../api/client';
 
 const Login = () => {
     const [usernameOrEmail, setUsernameOrEmail] = useState('');
@@ -51,7 +52,12 @@ const Login = () => {
                     verification_code: code,
                 });
 
-                // Get user info
+                // IMPORTANT: attach token before calling /auth/me
+                localStorage.setItem('access_token', tokens.access_token);
+                localStorage.setItem('refresh_token', tokens.refresh_token);
+                apiClient.defaults.headers.common['Authorization'] = `Bearer ${tokens.access_token}`;
+
+                // Get user info (now authenticated)
                 const userData = await authService.getCurrentUser();
                 
                 // Store tokens and user in context

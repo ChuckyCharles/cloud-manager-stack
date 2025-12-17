@@ -11,7 +11,7 @@ from app.core.security import verify_password, get_password_hash, get_current_ac
 from app.core.email_service import email_service, generate_verification_code
 from app.models.user import User, AuditLog, VerificationCode
 from app.schemas.auth import (
-    UserRegister, UserLogin, UserResponse,
+    UserRegister, UserLogin, LoginVerifyRequest, UserResponse,
     Token, TokenRefresh, TokenData, VerifyEmailRequest, SendVerificationCodeRequest
 )
 
@@ -164,8 +164,8 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
         )
 
     # Always require 2FA - Generate and send login code
-        code = generate_verification_code()
-        expires_at = datetime.utcnow() + timedelta(minutes=10)
+    code = generate_verification_code()
+    expires_at = datetime.utcnow() + timedelta(minutes=10)
 
     # Invalidate any existing unused login codes for this user
     db.query(VerificationCode).filter(
@@ -174,34 +174,31 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
         VerificationCode.is_used == False
     ).update({"is_used": True})
 
-        verification_code = VerificationCode(
-            user_id=user.id,
-            code=code,
-            code_type="login",
-            expires_at=expires_at
-        )
-        db.add(verification_code)
-        db.commit()
+    verification_code = VerificationCode(
+        user_id=user.id,
+        code=code,
+        code_type="login",
+        expires_at=expires_at
+    )
+    db.add(verification_code)
+    db.commit()
 
-        # Send login code email
-        if email_service.send_login_code(user.email, code, user.username):
+    # Send login code email
+    if email_service.send_login_code(user.email, code, user.username):
         return {
             "message": "Verification code sent to your email",
             "email": user.email  # Return email for frontend to use in verify step
         }
-        else:
-            raise HTTPException(status_code=500, detail="Failed to send verification email")
+    else:
+        raise HTTPException(status_code=500, detail="Failed to send verification email")
 
 
 @router.post("/login/verify", response_model=Token)
-def login_verify(request: UserLogin, db: Session = Depends(get_db)) -> Any:
+def login_verify(request: LoginVerifyRequest, db: Session = Depends(get_db)) -> Any:
     """
     Second step of login: Verify 2FA code and return tokens.
     User must exist and code must be valid.
     """
-    if not request.verification_code:
-        raise HTTPException(status_code=400, detail="Verification code required")
-
     # Find user by username or email
     user = db.query(User).filter(
         (User.username == request.username_or_email) | 

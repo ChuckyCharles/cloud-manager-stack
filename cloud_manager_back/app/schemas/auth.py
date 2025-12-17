@@ -36,6 +36,12 @@ class UserLogin(BaseModel):
     verification_code: Optional[str] = None
 
 
+# 2FA login verification (second step)
+class LoginVerifyRequest(BaseModel):
+    username_or_email: str
+    verification_code: str
+
+
 class UserResponse(BaseModel):
     id: int
     email: str
