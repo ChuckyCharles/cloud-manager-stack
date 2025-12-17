@@ -62,6 +62,14 @@ class Settings(BaseSettings):
     # Rate Limiting
     RATE_LIMIT_PER_MINUTE: int = Field(default=60, env="RATE_LIMIT_PER_MINUTE")
 
+    # Email Settings
+    SMTP_SERVER: str = Field(default="smtp.gmail.com", env="SMTP_SERVER")
+    SMTP_PORT: int = Field(default=587, env="SMTP_PORT")
+    SMTP_USERNAME: Optional[str] = Field(default=None, env="SMTP_USERNAME")
+    SMTP_PASSWORD: Optional[str] = Field(default=None, env="SMTP_PASSWORD")
+    EMAIL_FROM: str = Field(default="noreply@cloudmanager.com", env="EMAIL_FROM")
+    EMAIL_FROM_NAME: str = Field(default="Cloud Manager", env="EMAIL_FROM_NAME")
+
     # AI Service Settings
     ANTHROPIC_API_KEY: Optional[str] = Field(default=None, env="ANTHROPIC_API_KEY")
     AI_PROVIDER: str = Field(default="claude", env="AI_PROVIDER")  # claude, openai, or hybrid

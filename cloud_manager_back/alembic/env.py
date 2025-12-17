@@ -20,7 +20,9 @@ from app.models import user  # This imports all models
 config = context.config
 
 # Set the database URL from our settings
-config.set_main_option("sqlalchemy.url", settings.SQLALCHEMY_DATABASE_URI)
+# Escape % signs to avoid ConfigParser interpolation issues
+db_url = settings.SQLALCHEMY_DATABASE_URI.replace('%', '%%')
+config.set_main_option("sqlalchemy.url", db_url)
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.

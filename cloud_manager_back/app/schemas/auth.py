@@ -33,6 +33,7 @@ class UserRegister(BaseModel):
 class UserLogin(BaseModel):
     username_or_email: str
     password: str
+    verification_code: Optional[str] = None
 
 
 class UserResponse(BaseModel):
@@ -73,6 +74,15 @@ class PasswordResetRequest(BaseModel):
 class PasswordReset(BaseModel):
     token: str
     new_password: str = Field(..., min_length=8, max_length=100)
+
+
+class VerifyEmailRequest(BaseModel):
+    email: EmailStr
+    code: str
+
+
+class SendVerificationCodeRequest(BaseModel):
+    email: EmailStr
 
 
 # Cloud credentials schemas

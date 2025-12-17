@@ -25,19 +25,14 @@ if settings.ENVIRONMENT == "production":
         allowed_hosts=settings.allowed_hosts_list
     )
 
-# CORS middleware with proper configuration
+# CORS middleware with permissive settings for local development
+# Always allow all origins here to avoid blocking frontend at localhost:*.
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=settings.cors_origins_list,
-    allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "DELETE", "PATCH"],
-    allow_headers=[
-        "Accept",
-        "Accept-Language",
-        "Content-Language",
-        "Content-Type",
-        "Authorization",
-    ],
+    allow_origins=["*"],
+    allow_credentials=False,  # must be False when allow_origins includes "*"
+    allow_methods=["*"],
+    allow_headers=["*"],
     expose_headers=["Content-Range", "X-Content-Range"]
 )
 

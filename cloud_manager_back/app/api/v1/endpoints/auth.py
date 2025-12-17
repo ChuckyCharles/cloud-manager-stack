@@ -8,10 +8,11 @@ from jose import jwt, JWTError
 from app.core.database import get_db
 from app.core.config import settings
 from app.core.security import verify_password, get_password_hash, get_current_active_user
-from app.models.user import User, AuditLog
+from app.core.email_service import email_service, generate_verification_code
+from app.models.user import User, AuditLog, VerificationCode
 from app.schemas.auth import (
     UserRegister, UserLogin, UserResponse,
-    Token, TokenRefresh, TokenData
+    Token, TokenRefresh, TokenData, VerifyEmailRequest, SendVerificationCodeRequest
 )
 
 router = APIRouter()
@@ -34,7 +35,7 @@ def create_tokens(*, user_id: int, username: str) -> Token:
     return Token(access_token=access_token, refresh_token=refresh_token, expires_in=int(access_expires.total_seconds()))
 
 
-@router.post("/register", response_model=UserResponse, status_code=status.HTTP_201_CREATED)
+@router.post("/register", response_model=dict, status_code=status.HTTP_201_CREATED)
 def register(user_in: UserRegister, db: Session = Depends(get_db)) -> Any:
     # Check if email/username exist
     if db.query(User).filter(User.email == user_in.email).first():
@@ -42,6 +43,7 @@ def register(user_in: UserRegister, db: Session = Depends(get_db)) -> Any:
     if db.query(User).filter(User.username == user_in.username).first():
         raise HTTPException(status_code=400, detail="Username already taken")
 
+    # Create user (not verified yet)
     user = User(
         email=user_in.email,
         username=user_in.username,
@@ -50,23 +52,185 @@ def register(user_in: UserRegister, db: Session = Depends(get_db)) -> Any:
         company=user_in.company,
         job_title=user_in.job_title,
         is_active=True,
+        is_verified=False,
     )
     db.add(user)
     db.commit()
     db.refresh(user)
 
-    return user
+    # Generate and send verification code
+    code = generate_verification_code()
+    expires_at = datetime.utcnow() + timedelta(minutes=10)
+
+    verification_code = VerificationCode(
+        user_id=user.id,
+        code=code,
+        code_type="email_verification",
+        expires_at=expires_at
+    )
+    db.add(verification_code)
+    db.commit()
+
+    # Send verification email
+    if email_service.send_verification_code(user.email, code, user.username):
+        return {"message": "Registration successful. Please check your email for verification code."}
+    else:
+        # If email fails, still create user but mark as unverified
+        return {"message": "Registration successful but email verification failed. Please contact support."}
 
 
-@router.post("/login", response_model=Token)
+@router.post("/verify-email", response_model=dict)
+def verify_email(request: VerifyEmailRequest, db: Session = Depends(get_db)) -> Any:
+    # Find user by email
+    user = db.query(User).filter(User.email == request.email).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    if user.is_verified:
+        return {"message": "Email already verified"}
+
+    # Find valid verification code
+    verification_code = db.query(VerificationCode).filter(
+        VerificationCode.user_id == user.id,
+        VerificationCode.code == request.code,
+        VerificationCode.code_type == "email_verification",
+        VerificationCode.is_used == False,
+        VerificationCode.expires_at > datetime.utcnow()
+    ).first()
+
+    if not verification_code:
+        raise HTTPException(status_code=400, detail="Invalid or expired verification code")
+
+    # Mark user as verified and code as used
+    user.is_verified = True
+    verification_code.is_used = True
+    db.commit()
+
+    return {"message": "Email verified successfully"}
+
+
+@router.post("/send-verification-code", response_model=dict)
+def send_verification_code(request: SendVerificationCodeRequest, db: Session = Depends(get_db)) -> Any:
+    # Find user by email
+    user = db.query(User).filter(User.email == request.email).first()
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+
+    if user.is_verified:
+        return {"message": "Email already verified"}
+
+    # Generate new code
+    code = generate_verification_code()
+    expires_at = datetime.utcnow() + timedelta(minutes=10)
+
+    verification_code = VerificationCode(
+        user_id=user.id,
+        code=code,
+        code_type="email_verification",
+        expires_at=expires_at
+    )
+    db.add(verification_code)
+    db.commit()
+
+    # Send email
+    if email_service.send_verification_code(user.email, code, user.username):
+        return {"message": "Verification code sent to your email"}
+    else:
+        raise HTTPException(status_code=500, detail="Failed to send verification email")
+
+
+@router.post("/login", response_model=dict)
 def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)) -> Any:
+    """
+    First step of login: Validate credentials and send 2FA code to email.
+    Non-existent users will be rejected here.
+    """
     # Allow login via username or email
     user = db.query(User).filter((User.username == form_data.username) | (User.email == form_data.username)).first()
     if not user:
         raise HTTPException(status_code=400, detail="Incorrect username/email or password")
+    
     if not verify_password(form_data.password, user.hashed_password):
         raise HTTPException(status_code=400, detail="Incorrect username/email or password")
 
+    if not user.is_active:
+        raise HTTPException(status_code=400, detail="User account is inactive")
+    
+    # Check if user is verified (required for login)
+    if not user.is_verified:
+        raise HTTPException(
+            status_code=403,
+            detail="Email verification required. Please verify your email first."
+        )
+
+    # Always require 2FA - Generate and send login code
+        code = generate_verification_code()
+        expires_at = datetime.utcnow() + timedelta(minutes=10)
+
+    # Invalidate any existing unused login codes for this user
+    db.query(VerificationCode).filter(
+        VerificationCode.user_id == user.id,
+        VerificationCode.code_type == "login",
+        VerificationCode.is_used == False
+    ).update({"is_used": True})
+
+        verification_code = VerificationCode(
+            user_id=user.id,
+            code=code,
+            code_type="login",
+            expires_at=expires_at
+        )
+        db.add(verification_code)
+        db.commit()
+
+        # Send login code email
+        if email_service.send_login_code(user.email, code, user.username):
+        return {
+            "message": "Verification code sent to your email",
+            "email": user.email  # Return email for frontend to use in verify step
+        }
+        else:
+            raise HTTPException(status_code=500, detail="Failed to send verification email")
+
+
+@router.post("/login/verify", response_model=Token)
+def login_verify(request: UserLogin, db: Session = Depends(get_db)) -> Any:
+    """
+    Second step of login: Verify 2FA code and return tokens.
+    User must exist and code must be valid.
+    """
+    if not request.verification_code:
+        raise HTTPException(status_code=400, detail="Verification code required")
+
+    # Find user by username or email
+    user = db.query(User).filter(
+        (User.username == request.username_or_email) | 
+        (User.email == request.username_or_email)
+    ).first()
+    
+    if not user:
+        raise HTTPException(status_code=404, detail="User not found")
+    
+    if not user.is_active:
+        raise HTTPException(status_code=400, detail="User account is inactive")
+
+    # Find valid login verification code
+    verification_code = db.query(VerificationCode).filter(
+        VerificationCode.user_id == user.id,
+        VerificationCode.code == request.verification_code,
+        VerificationCode.code_type == "login",
+        VerificationCode.is_used == False,
+        VerificationCode.expires_at > datetime.utcnow()
+    ).first()
+
+    if not verification_code:
+        raise HTTPException(status_code=400, detail="Invalid or expired verification code")
+
+    # Mark code as used
+    verification_code.is_used = True
+    db.commit()
+
+    # Create tokens
     tokens = create_tokens(user_id=user.id, username=user.username)
 
     # Update last_login

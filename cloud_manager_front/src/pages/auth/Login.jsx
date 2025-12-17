@@ -1,36 +1,20 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { FaLock, FaEnvelope, FaQrcode } from "react-icons/fa";
+import { FaLock, FaEnvelope } from "react-icons/fa";
 import { useAuth } from '../../context/AuthContext';
-// import logo from '../../assets/toggle-logo.png';  // Commented out missing logo
+import authService from '../../api/services/authService';
 
 const Login = () => {
-    const [email, setEmail] = useState('');
+    const [usernameOrEmail, setUsernameOrEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const [isLoading, setIsLoading] = useState(false);
-    const [showAuthenticator, setShowAuthenticator] = useState(false);
-    const [authCode, setAuthCode] = useState('');
-    const [emailError, setEmailError] = useState('');
     const [codeSent, setCodeSent] = useState(false);
     const [code, setCode] = useState('');
+    const [loginEmail, setLoginEmail] = useState('');
     const navigate = useNavigate();
     const location = useLocation();
     const { login } = useAuth();
-
-    const validateEmail = (value) => {
-        const re = /^[\w-.]+@([\w-]+\.)+[\w-]{2,4}$/;
-        return re.test(value);
-    };
-
-    const handleEmailChange = (e) => {
-        setEmail(e.target.value);
-        if (!validateEmail(e.target.value)) {
-            setEmailError('Please enter a valid email address.');
-        } else {
-            setEmailError('');
-        }
-    };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
@@ -39,24 +23,51 @@ const Login = () => {
         
         try {
             if (!codeSent) {
-                // Validate email
-                if (!validateEmail(email)) {
-                    setEmailError('Please enter a valid email address.');
+                // First step: Validate credentials and request 2FA code
+                if (!usernameOrEmail || !password) {
+                    setError('Please enter both username/email and password');
                     setIsLoading(false);
                     return;
                 }
-                // First step: email/password validation
-                // Call backend to send code to email
-                // await api.sendLoginCode(email, password); // implement this in your service
+
+                const response = await authService.login({
+                    username_or_email: usernameOrEmail,
+                    password: password,
+                });
+                
+                // Store the email returned from backend (in case user logged in with username)
+                setLoginEmail(response.email);
                 setCodeSent(true);
             } else {
-                // Second step: code verification
-                await login({ email, code });
+                // Second step: Verify 2FA code and get tokens
+                if (!code || code.length !== 6) {
+                    setError('Please enter a valid 6-digit code');
+                    setIsLoading(false);
+                    return;
+                }
+
+                const tokens = await authService.verifyLogin({
+                    username_or_email: loginEmail || usernameOrEmail,
+                    verification_code: code,
+                });
+
+                // Get user info
+                const userData = await authService.getCurrentUser();
+                
+                // Store tokens and user in context
+                await login(tokens, userData);
+                
                 const from = location.state?.from?.pathname || "/dashboard";
                 navigate(from, { replace: true });
             }
         } catch (err) {
-            setError(err.message || 'Failed to login');
+            const errorMessage = err.response?.data?.detail || err.message || 'Failed to login';
+            setError(errorMessage);
+            
+            // If it's a verification error, allow user to try again
+            if (codeSent && errorMessage.includes('code')) {
+                setCode('');
+            }
         } finally {
             setIsLoading(false);
         }
@@ -84,24 +95,23 @@ const Login = () => {
                     )}
 
                     {!codeSent ? (
-                        // Step 1: Email and Password
+                        // Step 1: Username/Email and Password
                         <div className="space-y-4">
                             <div className="relative">
                                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                                     <FaEnvelope className="h-5 w-5 text-gray-400" />
                                 </div>
                                 <input
-                                    id="email-address"
-                                    name="email"
-                                    type="email"
-                                    autoComplete="email"
+                                    id="username-email"
+                                    name="username-email"
+                                    type="text"
+                                    autoComplete="username"
                                     required
                                     className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
-                                    placeholder="Email address"
-                                    value={email}
-                                    onChange={handleEmailChange}
+                                    placeholder="Username or Email"
+                                    value={usernameOrEmail}
+                                    onChange={(e) => setUsernameOrEmail(e.target.value)}
                                 />
-                                {emailError && <span className="text-red-500 text-xs">{emailError}</span>}
                             </div>
                             <div className="relative">
                                 <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
@@ -119,21 +129,15 @@ const Login = () => {
                                     onChange={(e) => setPassword(e.target.value)}
                                 />
                             </div>
-
-                            <div className="flex items-center justify-between">
-                                <div className="flex items-center">
-                               
-                                </div>
-                            </div>
                         </div>
                     ) : (
-                        // Step 2: Email Code Verification
+                        // Step 2: Email Code Verification (2FA)
                         <div className="space-y-4">
                             <div className="text-center">
                                 <FaEnvelope className="mx-auto h-12 w-12 text-green-500 mb-4" />
-                                <h3 className="text-lg font-medium text-gray-900">Email Verification</h3>
+                                <h3 className="text-lg font-medium text-gray-900">Two-Factor Authentication</h3>
                                 <p className="mt-1 text-sm text-gray-500">
-                                    Enter the 6-digit code sent to your email address
+                                    Enter the 6-digit code sent to {loginEmail || usernameOrEmail}
                                 </p>
                             </div>
                             <div className="flex justify-center space-x-2">
@@ -142,14 +146,29 @@ const Login = () => {
                                         key={index}
                                         type="text"
                                         maxLength="1"
-                                        className="w-12 h-12 text-center border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent text-lg"
+                                        inputMode="numeric"
+                                        pattern="[0-9]*"
+                                        className="w-12 h-12 text-center border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent text-lg font-semibold"
                                         value={code[index] || ''}
                                         onChange={(e) => {
+                                            // Only allow numbers
+                                            const value = e.target.value.replace(/[^0-9]/g, '');
+                                            if (value.length > 1) return;
+                                            
                                             const newCode = code.split('');
-                                            newCode[index] = e.target.value;
-                                            setCode(newCode.join(''));
-                                            if (e.target.value && e.target.nextSibling) {
+                                            newCode[index] = value;
+                                            const updatedCode = newCode.join('');
+                                            setCode(updatedCode);
+                                            
+                                            // Auto-focus next input
+                                            if (value && e.target.nextSibling) {
                                                 e.target.nextSibling.focus();
+                                            }
+                                        }}
+                                        onKeyDown={(e) => {
+                                            // Handle backspace to go to previous input
+                                            if (e.key === 'Backspace' && !code[index] && e.target.previousSibling) {
+                                                e.target.previousSibling.focus();
                                             }
                                         }}
                                     />
@@ -158,7 +177,11 @@ const Login = () => {
                             <div className="text-center">
                                 <button
                                     type="button"
-                                    onClick={() => setCodeSent(false)}
+                                    onClick={() => {
+                                        setCodeSent(false);
+                                        setCode('');
+                                        setError('');
+                                    }}
                                     className="text-sm text-green-600 hover:text-green-500"
                                 >
                                     ← Back to login

@@ -11,7 +11,11 @@ const apiClient = axios.create({
 // Request interceptor
 apiClient.interceptors.request.use(
     (config) => {
-        // You can add auth token here if needed
+        // Add auth token from localStorage if available
+        const token = localStorage.getItem('access_token');
+        if (token) {
+            config.headers.Authorization = `Bearer ${token}`;
+        }
         return config;
     },
     (error) => {
@@ -27,6 +31,17 @@ apiClient.interceptors.response.use(
         if (error.response) {
             // The request was made and the server responded with a status code
             // that falls out of the range of 2xx
+            if (error.response.status === 401) {
+                // Token expired or invalid - clear auth data
+                localStorage.removeItem('access_token');
+                localStorage.removeItem('refresh_token');
+                localStorage.removeItem('user');
+                delete apiClient.defaults.headers.common['Authorization'];
+                // Optionally redirect to login
+                if (window.location.pathname !== '/') {
+                    window.location.href = '/';
+                }
+            }
             console.error('Response Error:', error.response.data);
         } else if (error.request) {
             // The request was made but no response was received
