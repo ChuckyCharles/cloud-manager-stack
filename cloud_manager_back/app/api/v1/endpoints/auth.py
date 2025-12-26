@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from typing import Any
@@ -36,12 +36,25 @@ def create_tokens(*, user_id: int, username: str) -> Token:
 
 
 @router.post("/register", response_model=dict, status_code=status.HTTP_201_CREATED)
-def register(user_in: UserRegister, db: Session = Depends(get_db)) -> Any:
-    # Check if email/username exist
-    if db.query(User).filter(User.email == user_in.email).first():
-        raise HTTPException(status_code=400, detail="Email already registered")
-    if db.query(User).filter(User.username == user_in.username).first():
-        raise HTTPException(status_code=400, detail="Username already taken")
+def register(
+    user_in: UserRegister, 
+    background_tasks: BackgroundTasks,
+    db: Session = Depends(get_db)
+) -> Any:
+    # Optimize: Check email/username in a single query
+    existing_user = db.query(User).filter(
+        (User.email == user_in.email) | (User.username == user_in.username)
+    ).first()
+    
+    if existing_user:
+        if existing_user.email == user_in.email:
+            raise HTTPException(status_code=400, detail="Email already registered")
+        else:
+            raise HTTPException(status_code=400, detail="Username already taken")
+
+    # Generate verification code before creating user
+    code = generate_verification_code()
+    expires_at = datetime.utcnow() + timedelta(minutes=10)
 
     # Create user (not verified yet)
     user = User(
@@ -55,13 +68,9 @@ def register(user_in: UserRegister, db: Session = Depends(get_db)) -> Any:
         is_verified=False,
     )
     db.add(user)
-    db.commit()
-    db.refresh(user)
+    db.flush()  # Get user.id without committing
 
-    # Generate and send verification code
-    code = generate_verification_code()
-    expires_at = datetime.utcnow() + timedelta(minutes=10)
-
+    # Create verification code in same transaction
     verification_code = VerificationCode(
         user_id=user.id,
         code=code,
@@ -69,14 +78,18 @@ def register(user_in: UserRegister, db: Session = Depends(get_db)) -> Any:
         expires_at=expires_at
     )
     db.add(verification_code)
-    db.commit()
+    db.commit()  # Single commit for both user and verification code
 
-    # Send verification email
-    if email_service.send_verification_code(user.email, code, user.username):
-        return {"message": "Registration successful. Please check your email for verification code."}
-    else:
-        # If email fails, still create user but mark as unverified
-        return {"message": "Registration successful but email verification failed. Please contact support."}
+    # Send email in background (non-blocking)
+    background_tasks.add_task(
+        email_service.send_verification_code,
+        user.email,
+        code,
+        user.username
+    )
+
+    # Return immediately - email will be sent in background
+    return {"message": "Registration successful. Please check your email for verification code."}
 
 
 @router.post("/verify-email", response_model=dict)
@@ -110,7 +123,11 @@ def verify_email(request: VerifyEmailRequest, db: Session = Depends(get_db)) -> 
 
 
 @router.post("/send-verification-code", response_model=dict)
-def send_verification_code(request: SendVerificationCodeRequest, db: Session = Depends(get_db)) -> Any:
+def send_verification_code(
+    request: SendVerificationCodeRequest, 
+    background_tasks: BackgroundTasks = BackgroundTasks(),
+    db: Session = Depends(get_db)
+) -> Any:
     # Find user by email
     user = db.query(User).filter(User.email == request.email).first()
     if not user:
@@ -132,15 +149,23 @@ def send_verification_code(request: SendVerificationCodeRequest, db: Session = D
     db.add(verification_code)
     db.commit()
 
-    # Send email
-    if email_service.send_verification_code(user.email, code, user.username):
-        return {"message": "Verification code sent to your email"}
-    else:
-        raise HTTPException(status_code=500, detail="Failed to send verification email")
+    # Send email in background (non-blocking)
+    background_tasks.add_task(
+        email_service.send_verification_code,
+        user.email,
+        code,
+        user.username
+    )
+
+    return {"message": "Verification code sent to your email"}
 
 
 @router.post("/login", response_model=dict)
-def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)) -> Any:
+def login(
+    form_data: OAuth2PasswordRequestForm = Depends(), 
+    background_tasks: BackgroundTasks = BackgroundTasks(),
+    db: Session = Depends(get_db)
+) -> Any:
     """
     First step of login: Validate credentials and send 2FA code to email.
     Non-existent users will be rejected here.
@@ -167,12 +192,12 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
     code = generate_verification_code()
     expires_at = datetime.utcnow() + timedelta(minutes=10)
 
-    # Invalidate any existing unused login codes for this user
+    # Invalidate any existing unused login codes and create new one in single operation
     db.query(VerificationCode).filter(
         VerificationCode.user_id == user.id,
         VerificationCode.code_type == "login",
         VerificationCode.is_used == False
-    ).update({"is_used": True})
+    ).update({"is_used": True}, synchronize_session=False)
 
     verification_code = VerificationCode(
         user_id=user.id,
@@ -183,14 +208,19 @@ def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depend
     db.add(verification_code)
     db.commit()
 
-    # Send login code email
-    if email_service.send_login_code(user.email, code, user.username):
-        return {
-            "message": "Verification code sent to your email",
-            "email": user.email  # Return email for frontend to use in verify step
-        }
-    else:
-        raise HTTPException(status_code=500, detail="Failed to send verification email")
+    # Send login code email in background (non-blocking)
+    background_tasks.add_task(
+        email_service.send_login_code,
+        user.email,
+        code,
+        user.username
+    )
+
+    # Return immediately - email will be sent in background
+    return {
+        "message": "Verification code sent to your email",
+        "email": user.email  # Return email for frontend to use in verify step
+    }
 
 
 @router.post("/login/verify", response_model=Token)

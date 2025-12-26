@@ -4,7 +4,10 @@ from email.mime.multipart import MIMEMultipart
 from typing import Optional
 import logging
 import secrets
+import asyncio
 from datetime import datetime, timedelta
+import threading
+from concurrent.futures import ThreadPoolExecutor
 
 from app.core.config import settings
 
@@ -14,12 +17,21 @@ class EmailService:
         self.smtp_server = settings.SMTP_SERVER
         self.smtp_port = settings.SMTP_PORT
         self.username = settings.SMTP_USERNAME
-        self.password = settings.SMTP_PASSWORD
+        # Strip quotes and whitespace from password if present
+        password = settings.SMTP_PASSWORD or ""
+        if password.startswith('"') and password.endswith('"'):
+            password = password[1:-1]
+        elif password.startswith("'") and password.endswith("'"):
+            password = password[1:-1]
+        self.password = password.strip()
         self.from_email = settings.EMAIL_FROM
         self.from_name = settings.EMAIL_FROM_NAME
 
-    def send_verification_code(self, to_email: str, code: str, username: str) -> bool:
-        """Send email verification code"""
+        # Thread pool for async email sending
+        self.executor = ThreadPoolExecutor(max_workers=5, thread_name_prefix="email")
+
+    def send_verification_code(self, to_email: str, code: str, username: str) -> None:
+        """Send email verification code (fire-and-forget)"""
         subject = "Verify Your Cloud Manager Account"
         html_content = f"""
         <html>
@@ -35,10 +47,11 @@ class EmailService:
         </html>
         """
 
-        return self._send_email(to_email, subject, html_content)
+        # Fire-and-forget: submit to thread pool without waiting
+        self.executor.submit(self._send_email, to_email, subject, html_content)
 
-    def send_login_code(self, to_email: str, code: str, username: str) -> bool:
-        """Send login verification code"""
+    def send_login_code(self, to_email: str, code: str, username: str) -> None:
+        """Send login verification code (fire-and-forget)"""
         subject = "Your Cloud Manager Login Code"
         html_content = f"""
         <html>
@@ -54,7 +67,8 @@ class EmailService:
         </html>
         """
 
-        return self._send_email(to_email, subject, html_content)
+        # Fire-and-forget: submit to thread pool without waiting
+        self.executor.submit(self._send_email, to_email, subject, html_content)
 
     def _send_email(self, to_email: str, subject: str, html_content: str) -> bool:
         """Send email using SMTP"""

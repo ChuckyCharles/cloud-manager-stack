@@ -98,7 +98,7 @@ class Settings(BaseSettings):
         return [i.strip() for i in (self.ALLOWED_HOSTS or "").split(",") if i.strip()]
     
     class Config:
-        env_file = "../.env"
+        env_file = ".env"
         case_sensitive = True
         env_file_encoding = "utf-8"
         extra = "allow"
