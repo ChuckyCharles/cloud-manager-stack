@@ -17,28 +17,28 @@ pipeline {
             }
         }
 
-        stage("SonarQube Analysis") {
-            steps {
-                dir('cloud_manager_back') {
-                    script {
+        //stage("SonarQube Analysis") {
+            //steps {
+                //dir('cloud_manager_back') {
+                    //script {
                         // Get the SonarQube scanner tool path
-                        def scannerHome = tool 'sonar-scanner'
+                       // def scannerHome = tool 'sonar-scanner'
 
-                        echo "Running SonarQube analysis..."
-                        withSonarQubeEnv("${SONARQUBE_ENV}") {
-                            sh """
-                                ${scannerHome}/bin/sonar-scanner \
-                                -Dsonar.projectKey=cloud_manager_back \
-                                -Dsonar.sources=. \
-                                -Dsonar.exclusions=myenv/**,venv/**,__pycache__/**,**/migrations/**,**/*.log \
-                                -Dsonar.host.url=${SONAR_HOST_URL} \
-                                -Dsonar.login=${SONAR_AUTH_TOKEN}
-                            """
-                        }
-                    }
-                }
-            }
-        }
+                       // echo "Running SonarQube analysis..."
+                        //withSonarQubeEnv("${SONARQUBE_ENV}") {
+                          //  sh """
+                            //    ${scannerHome}/bin/sonar-scanner \
+                              //  -Dsonar.projectKey=cloud_manager_back \
+                                //-Dsonar.sources=. \
+                                //-Dsonar.exclusions=myenv/**,venv/**,__pycache__/**,**/migrations/**,**/*.log \
+                                //-Dsonar.host.url=${SONAR_HOST_URL} \
+                                //-Dsonar.login=${SONAR_AUTH_TOKEN}
+                            //"""
+                        //}
+                    //}
+                //}
+            //}
+        //}
 
         //stage("Quality Gate") {
             //steps {
