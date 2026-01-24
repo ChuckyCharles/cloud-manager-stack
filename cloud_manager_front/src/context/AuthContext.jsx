@@ -16,27 +16,39 @@ export const AuthProvider = ({ children }) => {
   // Load user from localStorage on mount
   useEffect(() => {
     const initAuth = async () => {
-      const token = localStorage.getItem(TOKEN_KEY);
-      const storedUser = localStorage.getItem(USER_KEY);
+      try {
+        const token = localStorage.getItem(TOKEN_KEY);
+        const storedUser = localStorage.getItem(USER_KEY);
 
-      if (token && storedUser) {
-        try {
-          // Set token in axios default headers
-          apiClient.defaults.headers.common['Authorization'] = `Bearer ${token}`;
-          
-          // Verify token is still valid by fetching user
-          const userData = await authService.getCurrentUser();
-          setUser(userData);
-          setIsAuthenticated(true);
-        } catch (error) {
-          // Token is invalid, clear storage
-          localStorage.removeItem(TOKEN_KEY);
-          localStorage.removeItem(REFRESH_TOKEN_KEY);
-          localStorage.removeItem(USER_KEY);
-          delete apiClient.defaults.headers.common['Authorization'];
+        if (token && storedUser) {
+          try {
+            // Set token in axios default headers
+            apiClient.defaults.headers.common['Authorization'] = `Bearer ${token}`;
+            
+            // Verify token is still valid by fetching user with timeout
+            const timeoutPromise = new Promise((_, reject) => 
+              setTimeout(() => reject(new Error('Request timeout')), 5000)
+            );
+            
+            const userDataPromise = authService.getCurrentUser();
+            const userData = await Promise.race([userDataPromise, timeoutPromise]);
+            
+            setUser(userData);
+            setIsAuthenticated(true);
+          } catch (error) {
+            // Token is invalid or request failed, clear storage
+            console.warn('Auth initialization failed:', error);
+            localStorage.removeItem(TOKEN_KEY);
+            localStorage.removeItem(REFRESH_TOKEN_KEY);
+            localStorage.removeItem(USER_KEY);
+            delete apiClient.defaults.headers.common['Authorization'];
+          }
         }
+      } catch (error) {
+        console.error('Error initializing auth:', error);
+      } finally {
+        setLoading(false);
       }
-      setLoading(false);
     };
 
     initAuth();

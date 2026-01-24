@@ -22,7 +22,7 @@ class AWSClient:
 
     def _initialize_clients(self):
         """Initialize AWS service clients"""
-        # Note: Credentials validation is handled by boto3 at runtime
+        # Credentials validation handled by boto3 at runtime
 
         if self._session:
             # Use session credentials if available

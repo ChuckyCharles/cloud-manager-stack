@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { FaLock, FaEnvelope } from "react-icons/fa";
+import { FaLock, FaEnvelope, FaCloud, FaShieldAlt, FaLock as FaLockIcon } from "react-icons/fa";
 import { useAuth } from '../../context/AuthContext';
 import authService from '../../api/services/authService';
 import apiClient from '../../api/client';
@@ -80,25 +80,84 @@ const Login = () => {
     };
 
     return (
-        <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-br from-gray-50 to-gray-100 py-12 px-4 sm:px-6 lg:px-8">
-            <div className="max-w-md w-full">
-                {/* Logo and Title */}
-                <div className="text-center">
-                    {/* <img src={logo} alt="Logo" className="mx-auto h-16 w-auto mb-4" /> */}
-                    <div className="mx-auto h-16 w-16 bg-green-500 rounded-lg flex items-center justify-center mb-4">
-                        <span className="text-white font-bold text-xl">CM</span>
-                    </div>
-                    <h2 className="text-3xl font-bold text-gray-900 mb-2">Cloud Manager</h2>
-                    <p className="text-gray-600">Sign in to your account</p>
-                </div>
+        <div className="min-h-screen flex flex-col items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden bg-slate-900">
+            {/* Hexagonal Grid Pattern Background */}
+            <div 
+                className="absolute inset-0 opacity-10"
+                style={{
+                    backgroundImage: `
+                        linear-gradient(rgba(59, 130, 246, 0.1) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(59, 130, 246, 0.1) 1px, transparent 1px)
+                    `,
+                    backgroundSize: '50px 50px',
+                    transform: 'rotate(45deg)',
+                    transformOrigin: 'center'
+                }}
+            ></div>
+            
+            {/* Gradient Overlay */}
+            <div className="absolute inset-0 bg-gradient-to-br from-slate-900/95 via-purple-900/85 to-blue-900/95"></div>
+            
+            {/* Animated Gradient Orbs */}
+            <div className="absolute top-0 left-1/4 w-96 h-96 bg-orange-500/20 rounded-full blur-3xl animate-pulse"></div>
+            <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-blue-500/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
+            <div className="absolute top-1/2 left-1/2 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }}></div>
+            
+            {/* Decorative Cloud Icons - Scattered */}
+            <div className="absolute top-20 left-10 text-blue-400/20 text-4xl animate-pulse" style={{ animationDelay: '0.5s' }}>
+                <FaCloud />
+            </div>
+            <div className="absolute top-40 right-20 text-purple-400/20 text-3xl animate-pulse" style={{ animationDelay: '1.5s' }}>
+                <FaCloud />
+            </div>
+            <div className="absolute bottom-32 left-1/4 text-orange-400/20 text-5xl animate-pulse" style={{ animationDelay: '2.5s' }}>
+                <FaCloud />
+            </div>
+            <div className="absolute top-1/3 right-1/3 text-blue-400/20 text-4xl animate-pulse" style={{ animationDelay: '3s' }}>
+                <FaShieldAlt />
+            </div>
+            <div className="absolute bottom-20 right-10 text-purple-400/20 text-3xl animate-pulse" style={{ animationDelay: '1s' }}>
+                <FaLockIcon />
+            </div>
+            
+            {/* Glowing Lines Effect */}
+            <svg className="absolute inset-0 w-full h-full opacity-20" style={{ pointerEvents: 'none' }}>
+                <defs>
+                    <linearGradient id="lineGradient1" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#f97316" stopOpacity="0.5" />
+                        <stop offset="50%" stopColor="#8b5cf6" stopOpacity="0.5" />
+                        <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.5" />
+                    </linearGradient>
+                    <linearGradient id="lineGradient2" x1="0%" y1="100%" x2="100%" y2="0%">
+                        <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.5" />
+                        <stop offset="50%" stopColor="#8b5cf6" stopOpacity="0.5" />
+                        <stop offset="100%" stopColor="#f97316" stopOpacity="0.5" />
+                    </linearGradient>
+                </defs>
+                <line x1="10%" y1="20%" x2="30%" y2="40%" stroke="url(#lineGradient1)" strokeWidth="2" className="animate-pulse" />
+                <line x1="70%" y1="30%" x2="90%" y2="60%" stroke="url(#lineGradient2)" strokeWidth="2" className="animate-pulse" style={{ animationDelay: '1s' }} />
+                <line x1="20%" y1="70%" x2="60%" y2="80%" stroke="url(#lineGradient1)" strokeWidth="2" className="animate-pulse" style={{ animationDelay: '2s' }} />
+            </svg>
 
-                {/* Login Form */}
-                <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-                    {error && (
-                        <div className="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative" role="alert">
-                            <span className="block sm:inline">{error}</span>
+            {/* Glassmorphism Form Container */}
+            <div className="relative z-10 max-w-md w-full">
+                <div className="backdrop-blur-xl bg-white/10 rounded-2xl shadow-2xl border border-white/20 p-8 backdrop-saturate-150">
+                    {/* Logo and Title */}
+                    <div className="text-center mb-8">
+                        <div className="mx-auto h-16 w-16 bg-gradient-to-br from-orange-500 via-purple-500 to-blue-500 rounded-xl flex items-center justify-center mb-4 shadow-lg shadow-purple-500/50">
+                            <FaCloud className="text-white text-2xl" />
                         </div>
-                    )}
+                        <h2 className="text-3xl font-bold text-white mb-2 drop-shadow-lg">Cloud Manager</h2>
+                        <p className="text-gray-200">Sign in to your account</p>
+                    </div>
+
+                    {/* Login Form */}
+                    <form className="space-y-6" onSubmit={handleSubmit}>
+                        {error && (
+                            <div className="bg-red-500/20 backdrop-blur-sm border border-red-400/50 text-red-100 px-4 py-3 rounded-lg relative" role="alert">
+                                <span className="block sm:inline">{error}</span>
+                            </div>
+                        )}
 
                     {!codeSent ? (
                         // Step 1: Username/Email and Password
@@ -113,7 +172,7 @@ const Login = () => {
                                     type="text"
                                     autoComplete="username"
                                     required
-                                    className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                    className="block w-full pl-10 pr-3 py-3 border border-white/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-400/50 text-white bg-white/10 backdrop-blur-sm placeholder-gray-300 transition-all"
                                     placeholder="Username or Email"
                                     value={usernameOrEmail}
                                     onChange={(e) => setUsernameOrEmail(e.target.value)}
@@ -129,7 +188,7 @@ const Login = () => {
                                     type="password"
                                     autoComplete="current-password"
                                     required
-                                    className="block w-full pl-10 pr-3 py-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                                    className="block w-full pl-10 pr-3 py-3 border border-white/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-400/50 text-white bg-white/10 backdrop-blur-sm placeholder-gray-300 transition-all"
                                     placeholder="Password"
                                     value={password}
                                     onChange={(e) => setPassword(e.target.value)}
@@ -140,9 +199,9 @@ const Login = () => {
                         // Step 2: Email Code Verification (2FA)
                         <div className="space-y-4">
                             <div className="text-center">
-                                <FaEnvelope className="mx-auto h-12 w-12 text-green-500 mb-4" />
-                                <h3 className="text-lg font-medium text-gray-900">Two-Factor Authentication</h3>
-                                <p className="mt-1 text-sm text-gray-500">
+                                <FaEnvelope className="mx-auto h-12 w-12 text-purple-400 mb-4 drop-shadow-lg" />
+                                <h3 className="text-lg font-medium text-white">Two-Factor Authentication</h3>
+                                <p className="mt-1 text-sm text-gray-200">
                                     Enter the 6-digit code sent to {loginEmail || usernameOrEmail}
                                 </p>
                             </div>
@@ -154,7 +213,7 @@ const Login = () => {
                                         maxLength="1"
                                         inputMode="numeric"
                                         pattern="[0-9]*"
-                                        className="w-12 h-12 text-center border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent text-lg font-semibold"
+                                        className="w-12 h-12 text-center border border-white/30 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500/50 focus:border-purple-400/50 text-lg font-semibold text-white bg-white/10 backdrop-blur-sm transition-all"
                                         value={code[index] || ''}
                                         onChange={(e) => {
                                             // Only allow numbers
@@ -188,7 +247,7 @@ const Login = () => {
                                         setCode('');
                                         setError('');
                                     }}
-                                    className="text-sm text-green-600 hover:text-green-500"
+                                    className="text-sm text-purple-300 hover:text-purple-200 transition-colors"
                                 >
                                     ← Back to login
                                 </button>
@@ -200,7 +259,7 @@ const Login = () => {
                         <button
                             type="submit"
                             disabled={isLoading}
-                            className={`group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-green-600 hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-green-500 transition-colors
+                            className={`group relative w-full flex justify-center py-3 px-4 border border-transparent text-sm font-medium rounded-lg text-white bg-gradient-to-r from-purple-600 via-blue-600 to-orange-500 hover:from-purple-500 hover:via-blue-500 hover:to-orange-400 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500/50 transition-all shadow-lg shadow-purple-500/50 hover:shadow-xl hover:shadow-purple-500/60
                                 ${isLoading ? 'opacity-75 cursor-not-allowed' : ''}`}
                         >
                             {isLoading ? (
@@ -213,13 +272,14 @@ const Login = () => {
                     </div>
                 </form>
 
-                {/* Sign Up Link */}
-                <p className="mt-8 text-center text-sm text-gray-600">
-                    Don't have an account?{' '}
-                    <Link to="/register" className="font-medium text-green-600 hover:text-green-500">
-                        Create an account
-                    </Link>
-                </p>
+                    {/* Sign Up Link */}
+                    <p className="mt-6 text-center text-sm text-gray-200">
+                        Don't have an account?{' '}
+                        <Link to="/register" className="font-medium text-purple-300 hover:text-purple-200 transition-colors">
+                            Create an account
+                        </Link>
+                    </p>
+                </div>
             </div>
         </div>
     );

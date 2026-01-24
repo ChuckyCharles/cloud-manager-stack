@@ -1,7 +1,7 @@
 import React from 'react';
 import { 
   FaSpinner, FaExclamationTriangle, FaCheckCircle, FaInfoCircle,
-  FaTimes, FaRefresh, FaWifi
+  FaTimes, FaSyncAlt, FaWifi
 } from 'react-icons/fa';
 import { MdCloudOff, MdError } from 'react-icons/md';
 
@@ -297,7 +297,7 @@ export const ErrorDisplay = ({
           onClick={onRetry}
           className="flex items-center px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700 transition-colors"
         >
-          <FaRefresh className="mr-2" />
+          <FaSyncAlt className="mr-2" />
           Try Again
         </button>
       )}
