@@ -35,3 +35,10 @@ class AzureStorageCreateRequest(BaseModel):
     name: str
     location: str = "East US"
     sku: str = "Standard_LRS"
+
+
+class AzureCredentials(BaseModel):
+    client_id: str
+    client_secret: str
+    tenant_id: str
+    subscription_id: str

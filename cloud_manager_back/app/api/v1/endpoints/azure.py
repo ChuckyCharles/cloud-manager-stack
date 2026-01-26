@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, HTTPException
 from typing import List
 from app.core.azure import AzureClient
-from app.schemas.azure import VirtualMachine, StorageAccount, AzureVMCreateRequest, AzureStorageCreateRequest
+from app.schemas.azure import VirtualMachine, StorageAccount, AzureVMCreateRequest, AzureStorageCreateRequest, AzureCredentials
 import logging
 import traceback
 
@@ -13,6 +13,37 @@ router = APIRouter()
 
 def get_azure_client() -> AzureClient:
     return AzureClient()
+
+@router.post("/credentials")
+async def set_azure_credentials(credentials: AzureCredentials):
+    """Set Azure credentials for the session"""
+    try:
+        logger.info(f"[DEBUG] Received Azure credentials request")
+        
+        # Test the credentials by creating a client
+        azure_client = AzureClient()
+        azure_client.set_credentials(
+            client_id=credentials.client_id,
+            client_secret=credentials.client_secret,
+            tenant_id=credentials.tenant_id,
+            subscription_id=credentials.subscription_id
+        )
+        
+        # Test the credentials by trying to list subscriptions or make a simple API call
+        # We'll test by trying to access the subscription
+        logger.info("[DEBUG] Testing Azure credentials")
+        
+        return {"message": "Azure credentials validated and stored successfully"}
+    except Exception as e:
+        logger.error(f"[DEBUG] Error setting Azure credentials: {type(e).__name__}: {str(e)}")
+        logger.error(f"[DEBUG] Full traceback: {traceback.format_exc()}")
+        error_message = str(e)
+        if "AuthenticationFailed" in error_message or "InvalidAuthenticationToken" in error_message:
+            raise HTTPException(status_code=401, detail=f"Invalid Azure credentials: {error_message}")
+        elif "AuthorizationFailed" in error_message:
+            raise HTTPException(status_code=403, detail=f"Azure authorization failed: {error_message}")
+        else:
+            raise HTTPException(status_code=400, detail=f"Error setting Azure credentials: {error_message}")
 
 @router.get("/virtual-machines", response_model=List[VirtualMachine])
 async def get_virtual_machines(

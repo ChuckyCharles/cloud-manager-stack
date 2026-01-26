@@ -1,5 +1,5 @@
 try:
-    from azure.identity import DefaultAzureCredential
+    from azure.identity import DefaultAzureCredential, ClientSecretCredential
     from azure.mgmt.compute import ComputeManagementClient
     from azure.mgmt.storage import StorageManagementClient
     from azure.mgmt.network import NetworkManagementClient
@@ -21,7 +21,11 @@ logging.basicConfig(level=logging.DEBUG)
 logger = logging.getLogger(__name__)
 
 
+# Global storage for Azure credentials (in production, use Redis or database)
+_azure_credentials = {}
+
 class AzureClient:
+    
     def __init__(self):
         logger.info("[DEBUG] Initializing AzureClient")
         logger.info(f"[DEBUG] AZURE_SDK_AVAILABLE: {AZURE_SDK_AVAILABLE}")
@@ -32,17 +36,72 @@ class AzureClient:
 
         self._credential = None
         self._subscription_id = settings.AZURE_SUBSCRIPTION_ID
+        self._client_id = None
+        self._client_secret = None
+        self._tenant_id = None
+        self.compute_client = None
+        self.storage_client = None
+        self.network_client = None
+        
         logger.info(f"[DEBUG] Azure subscription ID: {self._subscription_id}")
         self._clients = {}
+        
+        # Check for stored credentials first, then environment variables
+        if _azure_credentials.get('client_id') and _azure_credentials.get('client_secret') and _azure_credentials.get('tenant_id'):
+            logger.info("[DEBUG] Using stored Azure credentials")
+            self.set_credentials(
+                client_id=_azure_credentials['client_id'],
+                client_secret=_azure_credentials['client_secret'],
+                tenant_id=_azure_credentials['tenant_id'],
+                subscription_id=_azure_credentials.get('subscription_id') or settings.AZURE_SUBSCRIPTION_ID
+            )
+        elif settings.AZURE_CLIENT_ID and settings.AZURE_CLIENT_SECRET and settings.AZURE_TENANT_ID:
+            logger.info("[DEBUG] Using environment variable Azure credentials")
+            self.set_credentials(
+                client_id=settings.AZURE_CLIENT_ID,
+                client_secret=settings.AZURE_CLIENT_SECRET,
+                tenant_id=settings.AZURE_TENANT_ID,
+                subscription_id=settings.AZURE_SUBSCRIPTION_ID
+            )
+        else:
+            logger.info("[DEBUG] No Azure credentials found, using DefaultAzureCredential")
+            self._initialize_clients()
+
+    def set_credentials(self, client_id: str, client_secret: str, tenant_id: str, subscription_id: Optional[str] = None):
+        """Set Azure credentials and reinitialize clients"""
+        logger.info("[DEBUG] Setting Azure credentials")
+        self._client_id = client_id
+        self._client_secret = client_secret
+        self._tenant_id = tenant_id
+        if subscription_id:
+            self._subscription_id = subscription_id
+        
+        # Store credentials globally
+        _azure_credentials['client_id'] = client_id
+        _azure_credentials['client_secret'] = client_secret
+        _azure_credentials['tenant_id'] = tenant_id
+        if subscription_id:
+            _azure_credentials['subscription_id'] = subscription_id
+        
+        logger.info(f"[DEBUG] Using ClientSecretCredential with tenant_id={tenant_id}, client_id={client_id}")
+        self._credential = ClientSecretCredential(
+            tenant_id=tenant_id,
+            client_id=client_id,
+            client_secret=client_secret
+        )
+        
+        # Reinitialize clients with new credentials
         self._initialize_clients()
 
     def _initialize_clients(self):
         """Initialize Azure service clients"""
         try:
-            logger.info("[DEBUG] Initializing Azure credentials")
-            # Use environment variables or managed identity
-            self._credential = DefaultAzureCredential()
-            logger.info(f"[DEBUG] DefaultAzureCredential created: {type(self._credential)}")
+            if not self._credential:
+                logger.info("[DEBUG] No credential set, using DefaultAzureCredential")
+                self._credential = DefaultAzureCredential()
+            
+            logger.info(f"[DEBUG] Using credential type: {type(self._credential)}")
+            logger.info(f"[DEBUG] Subscription ID: {self._subscription_id}")
 
             # Initialize clients
             logger.info("[DEBUG] Initializing ComputeManagementClient")
