@@ -1,0 +1,86 @@
+pipeline {
+    agent any
+
+    environment {
+        ImageRegistry = "chuck42chuck"
+        SONARQUBE_ENV = 'sonar-server' // must match the SonarQube server name in Jenkins
+        SONAR_AUTH_TOKEN = credentials('sonar-secret') // <-- replace with your credential ID
+    }
+
+    stages {
+
+        stage("Checkout") {
+            steps {
+                echo "Cloning repository..."
+                // If not using Multibranch Pipeline, replace checkout scm with explicit git checkout
+                //checkout scm
+            }
+        }
+
+        //stage("SonarQube Analysis") {
+            //steps {
+                //dir('cloud_manager_back') {
+                    //script {
+                        // Get the SonarQube scanner tool path
+                       // def scannerHome = tool 'sonar-scanner'
+
+                       // echo "Running SonarQube analysis..."
+                        //withSonarQubeEnv("${SONARQUBE_ENV}") {
+                          //  sh """
+                            //    ${scannerHome}/bin/sonar-scanner \
+                              //  -Dsonar.projectKey=cloud_manager_back \
+                                //-Dsonar.sources=. \
+                                //-Dsonar.exclusions=myenv/**,venv/**,__pycache__/**,**/migrations/**,**/*.log \
+                                //-Dsonar.host.url=${SONAR_HOST_URL} \
+                                //-Dsonar.login=${SONAR_AUTH_TOKEN}
+                            //"""
+                        //}
+                    //}
+                //}
+            //}
+        //}
+
+        //stage("Quality Gate") {
+            //steps {
+                //timeout(time: 5, unit: 'MINUTES') {
+                    //waitForQualityGate abortPipeline: true
+                //}
+            //}
+        //}
+
+        stage("Build Image") {
+            steps {
+                dir('cloud_manager_back') {
+                    script {
+                        echo "Building Docker image..."
+                        sh "docker build -t ${ImageRegistry}/${JOB_NAME}:v${BUILD_NUMBER} ."
+                    }
+                }
+            }
+        }
+
+        stage("Push Image") {
+            steps {
+                dir('cloud_manager_back') {
+                    script {
+                        echo "Pushing Docker image..."
+                        withCredentials([usernamePassword(credentialsId: 'docker-hub logins', passwordVariable: 'PASS', usernameVariable: 'USER')]) {
+                            sh """
+                                echo $PASS | docker login -u $USER --password-stdin
+                                docker push ${ImageRegistry}/${JOB_NAME}:v${BUILD_NUMBER}
+                            """
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        always {
+            echo "Pipeline finished."
+        }
+    }
+}
+
+
