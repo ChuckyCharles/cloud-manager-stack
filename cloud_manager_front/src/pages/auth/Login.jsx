@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { Link, useNavigate, useLocation } from 'react-router-dom';
-import { FaLock, FaEnvelope, FaCloud, FaShieldAlt, FaLock as FaLockIcon } from "react-icons/fa";
+import { FaLock, FaEnvelope, FaCloud, FaShieldAlt, FaLock as FaLockIcon, FaAws, FaDocker, FaServer, FaWindows, FaDatabase } from "react-icons/fa";
 import { useAuth } from '../../context/AuthContext';
 import authService from '../../api/services/authService';
 import apiClient from '../../api/client';
@@ -80,67 +80,200 @@ const Login = () => {
     };
 
     return (
-        <div className="min-h-screen flex flex-col items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden bg-slate-900">
+        <div className="min-h-screen flex flex-col items-center justify-center py-12 px-4 sm:px-6 lg:px-8 relative overflow-hidden bg-slate-950">
             {/* Hexagonal Grid Pattern Background */}
             <div 
-                className="absolute inset-0 opacity-10"
+                className="absolute inset-0 opacity-5"
                 style={{
                     backgroundImage: `
-                        linear-gradient(rgba(59, 130, 246, 0.1) 1px, transparent 1px),
-                        linear-gradient(90deg, rgba(59, 130, 246, 0.1) 1px, transparent 1px)
+                        linear-gradient(rgba(59, 130, 246, 0.15) 1px, transparent 1px),
+                        linear-gradient(90deg, rgba(59, 130, 246, 0.15) 1px, transparent 1px)
                     `,
-                    backgroundSize: '50px 50px',
-                    transform: 'rotate(45deg)',
-                    transformOrigin: 'center'
+                    backgroundSize: '40px 40px'
                 }}
             ></div>
             
             {/* Gradient Overlay */}
-            <div className="absolute inset-0 bg-gradient-to-br from-slate-900/95 via-purple-900/85 to-blue-900/95"></div>
+            <div className="absolute inset-0 bg-gradient-to-br from-slate-950/98 via-indigo-950/95 to-purple-950/98"></div>
             
-            {/* Animated Gradient Orbs */}
-            <div className="absolute top-0 left-1/4 w-96 h-96 bg-orange-500/20 rounded-full blur-3xl animate-pulse"></div>
-            <div className="absolute bottom-0 right-1/4 w-96 h-96 bg-blue-500/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '1s' }}></div>
-            <div className="absolute top-1/2 left-1/2 w-96 h-96 bg-purple-500/20 rounded-full blur-3xl animate-pulse" style={{ animationDelay: '2s' }}></div>
+            {/* Animated Gradient Orbs - Larger and More Vibrant */}
+            <div className="absolute -top-40 -left-40 w-[600px] h-[600px] bg-orange-500/15 rounded-full blur-[100px] animate-pulse"></div>
+            <div className="absolute -bottom-40 -right-40 w-[600px] h-[600px] bg-blue-600/15 rounded-full blur-[100px] animate-pulse" style={{ animationDelay: '1.5s' }}></div>
+            <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-purple-600/10 rounded-full blur-[100px] animate-pulse" style={{ animationDelay: '3s' }}></div>
             
-            {/* Decorative Cloud Icons - Scattered */}
-            <div className="absolute top-20 left-10 text-blue-400/20 text-4xl animate-pulse" style={{ animationDelay: '0.5s' }}>
-                <FaCloud />
-            </div>
-            <div className="absolute top-40 right-20 text-purple-400/20 text-3xl animate-pulse" style={{ animationDelay: '1.5s' }}>
-                <FaCloud />
-            </div>
-            <div className="absolute bottom-32 left-1/4 text-orange-400/20 text-5xl animate-pulse" style={{ animationDelay: '2.5s' }}>
-                <FaCloud />
-            </div>
-            <div className="absolute top-1/3 right-1/3 text-blue-400/20 text-4xl animate-pulse" style={{ animationDelay: '3s' }}>
-                <FaShieldAlt />
-            </div>
-            <div className="absolute bottom-20 right-10 text-purple-400/20 text-3xl animate-pulse" style={{ animationDelay: '1s' }}>
-                <FaLockIcon />
+            {/* Cloud Provider Logo Nodes */}
+            <div className="absolute inset-0 opacity-50">
+                {/* AWS */}
+                <div className="absolute top-[15%] left-[12%] group cursor-pointer">
+                    <div className="relative">
+                        {/* Glowing ring effect */}
+                        <div className="absolute inset-0 w-20 h-20 -left-2 -top-2 bg-orange-500/20 rounded-xl animate-ping" style={{ animationDuration: '2s' }}></div>
+                        <div className="w-16 h-16 bg-gradient-to-br from-orange-500/40 to-orange-600/50 rounded-xl backdrop-blur-md border-2 border-orange-400/60 flex items-center justify-center shadow-2xl shadow-orange-500/40 hover:scale-110 transition-all animate-pulse" style={{ animationDelay: '0s' }}>
+                            <FaAws className="text-orange-300 text-3xl drop-shadow-lg" />
+                        </div>
+                        {/* Corner sparkles */}
+                        <div className="absolute -top-1 -right-1 w-2 h-2 bg-orange-400 rounded-full animate-pulse" style={{ animationDelay: '0.5s' }}></div>
+                    </div>
+                </div>
+                
+                {/* Azure */}
+                <div className="absolute top-[25%] right-[15%] group cursor-pointer">
+                    <div className="relative">
+                        <div className="absolute inset-0 w-20 h-20 -left-2 -top-2 bg-blue-500/20 rounded-xl animate-ping" style={{ animationDuration: '2s', animationDelay: '0.3s' }}></div>
+                        <div className="w-16 h-16 bg-gradient-to-br from-blue-500/40 to-blue-600/50 rounded-xl backdrop-blur-md border-2 border-blue-400/60 flex items-center justify-center shadow-2xl shadow-blue-500/40 hover:scale-110 transition-all animate-pulse" style={{ animationDelay: '0.5s' }}>
+                            <FaWindows className="text-blue-300 text-3xl drop-shadow-lg" />
+                        </div>
+                        <div className="absolute -bottom-1 -left-1 w-2 h-2 bg-blue-400 rounded-full animate-pulse" style={{ animationDelay: '1s' }}></div>
+                    </div>
+                </div>
+                
+                {/* GCP */}
+                <div className="absolute top-[50%] left-[8%] group cursor-pointer">
+                    <div className="relative">
+                        <div className="absolute inset-0 w-20 h-20 -left-2 -top-2 bg-yellow-500/20 rounded-xl animate-ping" style={{ animationDuration: '2s', animationDelay: '0.6s' }}></div>
+                        <div className="w-16 h-16 bg-gradient-to-br from-red-500/40 via-yellow-500/40 to-blue-500/40 rounded-xl backdrop-blur-md border-2 border-yellow-400/60 flex items-center justify-center shadow-2xl shadow-yellow-500/40 hover:scale-110 transition-all animate-pulse" style={{ animationDelay: '1s' }}>
+                            <FaCloud className="text-yellow-300 text-3xl drop-shadow-lg" />
+                        </div>
+                        <div className="absolute -top-1 -left-1 w-2 h-2 bg-yellow-400 rounded-full animate-pulse" style={{ animationDelay: '1.5s' }}></div>
+                    </div>
+                </div>
+                
+                {/* IBM Cloud */}
+                <div className="absolute bottom-[25%] left-[18%] group cursor-pointer">
+                    <div className="relative">
+                        <div className="absolute inset-0 w-20 h-20 -left-2 -top-2 bg-cyan-500/20 rounded-xl animate-ping" style={{ animationDuration: '2s', animationDelay: '0.9s' }}></div>
+                        <div className="w-16 h-16 bg-gradient-to-br from-blue-600/40 to-cyan-500/50 rounded-xl backdrop-blur-md border-2 border-cyan-400/60 flex items-center justify-center shadow-2xl shadow-cyan-500/40 hover:scale-110 transition-all animate-pulse" style={{ animationDelay: '1.5s' }}>
+                            <span className="text-cyan-300 font-bold text-lg drop-shadow-lg">IBM</span>
+                        </div>
+                        <div className="absolute -bottom-1 -right-1 w-2 h-2 bg-cyan-400 rounded-full animate-pulse" style={{ animationDelay: '2s' }}></div>
+                    </div>
+                </div>
+                
+                {/* Alibaba Cloud */}
+                <div className="absolute top-[40%] right-[10%] group cursor-pointer">
+                    <div className="relative">
+                        <div className="absolute inset-0 w-20 h-20 -left-2 -top-2 bg-orange-500/20 rounded-xl animate-ping" style={{ animationDuration: '2s', animationDelay: '1.2s' }}></div>
+                        <div className="w-16 h-16 bg-gradient-to-br from-orange-600/40 to-red-600/50 rounded-xl backdrop-blur-md border-2 border-orange-400/60 flex items-center justify-center shadow-2xl shadow-orange-500/40 hover:scale-110 transition-all animate-pulse" style={{ animationDelay: '2s' }}>
+                            <span className="text-orange-300 font-bold text-sm drop-shadow-lg">Alibaba</span>
+                        </div>
+                        <div className="absolute top-0 right-0 w-2 h-2 bg-orange-400 rounded-full animate-pulse" style={{ animationDelay: '2.5s' }}></div>
+                    </div>
+                </div>
+                
+                {/* DigitalOcean */}
+                <div className="absolute bottom-[15%] right-[20%] group cursor-pointer">
+                    <div className="relative">
+                        <div className="absolute inset-0 w-20 h-20 -left-2 -top-2 bg-blue-400/20 rounded-xl animate-ping" style={{ animationDuration: '2s', animationDelay: '1.5s' }}></div>
+                        <div className="w-16 h-16 bg-gradient-to-br from-blue-400/40 to-blue-600/50 rounded-xl backdrop-blur-md border-2 border-blue-300/60 flex items-center justify-center shadow-2xl shadow-blue-400/40 hover:scale-110 transition-all animate-pulse" style={{ animationDelay: '2.5s' }}>
+                            <FaDocker className="text-blue-200 text-3xl drop-shadow-lg" />
+                        </div>
+                        <div className="absolute -top-1 left-1/2 w-2 h-2 bg-blue-300 rounded-full animate-pulse" style={{ animationDelay: '3s' }}></div>
+                    </div>
+                </div>
+                
+                {/* VMware */}
+                <div className="absolute top-[70%] left-[25%] group cursor-pointer">
+                    <div className="relative">
+                        <div className="absolute inset-0 w-16 h-16 -left-1 -top-1 bg-gray-400/20 rounded-lg animate-ping" style={{ animationDuration: '2s', animationDelay: '1.8s' }}></div>
+                        <div className="w-14 h-14 bg-gradient-to-br from-slate-400/40 to-slate-600/50 rounded-lg backdrop-blur-md border-2 border-slate-400/60 flex items-center justify-center shadow-2xl shadow-slate-500/40 hover:scale-110 transition-all animate-pulse" style={{ animationDelay: '3s' }}>
+                            <FaServer className="text-slate-200 text-2xl drop-shadow-lg" />
+                        </div>
+                        <div className="absolute bottom-0 left-0 w-1.5 h-1.5 bg-slate-300 rounded-full animate-pulse" style={{ animationDelay: '3.5s' }}></div>
+                    </div>
+                </div>
+                
+                {/* OpenStack */}
+                <div className="absolute top-[18%] left-[40%] group cursor-pointer">
+                    <div className="relative">
+                        <div className="absolute inset-0 w-16 h-16 -left-1 -top-1 bg-red-500/20 rounded-lg animate-ping" style={{ animationDuration: '2s', animationDelay: '2.1s' }}></div>
+                        <div className="w-14 h-14 bg-gradient-to-br from-red-500/40 to-red-700/50 rounded-lg backdrop-blur-md border-2 border-red-400/60 flex items-center justify-center shadow-2xl shadow-red-500/40 hover:scale-110 transition-all animate-pulse" style={{ animationDelay: '3.5s' }}>
+                            <FaCloud className="text-red-300 text-2xl drop-shadow-lg" />
+                        </div>
+                        <div className="absolute -right-1 top-1/2 w-1.5 h-1.5 bg-red-400 rounded-full animate-pulse" style={{ animationDelay: '4s' }}></div>
+                    </div>
+                </div>
+                
+                {/* Kubernetes */}
+                <div className="absolute bottom-[35%] right-[35%] group cursor-pointer">
+                    <div className="relative">
+                        <div className="absolute inset-0 w-16 h-16 -left-1 -top-1 bg-indigo-500/20 rounded-lg animate-ping" style={{ animationDuration: '2s', animationDelay: '2.4s' }}></div>
+                        <div className="w-14 h-14 bg-gradient-to-br from-blue-500/40 to-indigo-600/50 rounded-lg backdrop-blur-md border-2 border-indigo-400/60 flex items-center justify-center shadow-2xl shadow-indigo-500/40 hover:scale-110 transition-all animate-pulse" style={{ animationDelay: '4s' }}>
+                            <FaDocker className="text-indigo-300 text-2xl drop-shadow-lg" />
+                        </div>
+                        <div className="absolute top-0 left-0 w-1.5 h-1.5 bg-indigo-400 rounded-full animate-pulse" style={{ animationDelay: '4.5s' }}></div>
+                    </div>
+                </div>
+                
+                {/* CloudStack */}
+                <div className="absolute top-[60%] right-[25%] group cursor-pointer">
+                    <div className="relative">
+                        <div className="absolute inset-0 w-16 h-16 -left-1 -top-1 bg-green-500/20 rounded-lg animate-ping" style={{ animationDuration: '2s', animationDelay: '2.7s' }}></div>
+                        <div className="w-14 h-14 bg-gradient-to-br from-emerald-500/40 to-green-700/50 rounded-lg backdrop-blur-md border-2 border-emerald-400/60 flex items-center justify-center shadow-2xl shadow-emerald-500/40 hover:scale-110 transition-all animate-pulse" style={{ animationDelay: '4.5s' }}>
+                            <FaServer className="text-emerald-300 text-xl drop-shadow-lg" />
+                        </div>
+                        <div className="absolute bottom-0 right-0 w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" style={{ animationDelay: '5s' }}></div>
+                    </div>
+                </div>
             </div>
             
-            {/* Glowing Lines Effect */}
+            {/* Animated Connection Lines */}
             <svg className="absolute inset-0 w-full h-full opacity-20" style={{ pointerEvents: 'none' }}>
                 <defs>
                     <linearGradient id="lineGradient1" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stopColor="#f97316" stopOpacity="0.5" />
-                        <stop offset="50%" stopColor="#8b5cf6" stopOpacity="0.5" />
-                        <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.5" />
+                        <stop offset="0%" stopColor="#f97316" stopOpacity="0.6" />
+                        <stop offset="50%" stopColor="#8b5cf6" stopOpacity="0.6" />
+                        <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.6" />
                     </linearGradient>
                     <linearGradient id="lineGradient2" x1="0%" y1="100%" x2="100%" y2="0%">
-                        <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.5" />
-                        <stop offset="50%" stopColor="#8b5cf6" stopOpacity="0.5" />
-                        <stop offset="100%" stopColor="#f97316" stopOpacity="0.5" />
+                        <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.6" />
+                        <stop offset="50%" stopColor="#8b5cf6" stopOpacity="0.6" />
+                        <stop offset="100%" stopColor="#f97316" stopOpacity="0.6" />
+                    </linearGradient>
+                    <linearGradient id="lineGradient3" x1="50%" y1="0%" x2="50%" y2="100%">
+                        <stop offset="0%" stopColor="#10b981" stopOpacity="0.6" />
+                        <stop offset="50%" stopColor="#6366f1" stopOpacity="0.6" />
+                        <stop offset="100%" stopColor="#ec4899" stopOpacity="0.6" />
                     </linearGradient>
                 </defs>
-                <line x1="10%" y1="20%" x2="30%" y2="40%" stroke="url(#lineGradient1)" strokeWidth="2" className="animate-pulse" />
-                <line x1="70%" y1="30%" x2="90%" y2="60%" stroke="url(#lineGradient2)" strokeWidth="2" className="animate-pulse" style={{ animationDelay: '1s' }} />
-                <line x1="20%" y1="70%" x2="60%" y2="80%" stroke="url(#lineGradient1)" strokeWidth="2" className="animate-pulse" style={{ animationDelay: '2s' }} />
+                {/* AWS to Azure */}
+                <line x1="12%" y1="15%" x2="85%" y2="25%" stroke="url(#lineGradient1)" strokeWidth="1.5" strokeDasharray="5,5" className="animate-pulse" />
+                {/* Azure to GCP */}
+                <line x1="85%" y1="25%" x2="8%" y2="50%" stroke="url(#lineGradient2)" strokeWidth="1.5" strokeDasharray="5,5" className="animate-pulse" style={{ animationDelay: '1s' }} />
+                {/* GCP to IBM */}
+                <line x1="8%" y1="50%" x2="18%" y2="75%" stroke="url(#lineGradient3)" strokeWidth="1.5" strokeDasharray="5,5" className="animate-pulse" style={{ animationDelay: '2s' }} />
+                {/* IBM to DigitalOcean */}
+                <line x1="18%" y1="75%" x2="80%" y2="85%" stroke="url(#lineGradient1)" strokeWidth="1.5" strokeDasharray="5,5" className="animate-pulse" style={{ animationDelay: '3s' }} />
+                {/* DigitalOcean to Alibaba */}
+                <line x1="80%" y1="85%" x2="90%" y2="40%" stroke="url(#lineGradient2)" strokeWidth="1.5" strokeDasharray="5,5" className="animate-pulse" style={{ animationDelay: '4s' }} />
+                {/* Kubernetes connections */}
+                <line x1="65%" y1="65%" x2="40%" y2="18%" stroke="url(#lineGradient3)" strokeWidth="1.5" strokeDasharray="5,5" className="animate-pulse" style={{ animationDelay: '1.5s' }} />
+                <line x1="65%" y1="65%" x2="25%" y2="70%" stroke="url(#lineGradient1)" strokeWidth="1.5" strokeDasharray="5,5" className="animate-pulse" style={{ animationDelay: '2.5s' }} />
+                {/* OpenStack to center */}
+                <line x1="40%" y1="18%" x2="50%" y2="50%" stroke="url(#lineGradient2)" strokeWidth="1.5" strokeDasharray="5,5" className="animate-pulse" style={{ animationDelay: '3.5s' }} />
+                {/* CloudStack connections */}
+                <line x1="75%" y1="60%" x2="50%" y2="50%" stroke="url(#lineGradient3)" strokeWidth="1.5" strokeDasharray="5,5" className="animate-pulse" style={{ animationDelay: '4.5s' }} />
             </svg>
+            
+            {/* Enhanced Floating Data Particles & Sparkles */}
+            <div className="absolute top-10 left-20 w-3 h-3 bg-blue-400 rounded-full animate-ping shadow-lg shadow-blue-400/50" style={{ animationDelay: '0s', animationDuration: '2s' }}></div>
+            <div className="absolute top-40 right-32 w-3 h-3 bg-purple-400 rounded-full animate-ping shadow-lg shadow-purple-400/50" style={{ animationDelay: '0.5s', animationDuration: '2s' }}></div>
+            <div className="absolute bottom-20 left-40 w-3 h-3 bg-orange-400 rounded-full animate-ping shadow-lg shadow-orange-400/50" style={{ animationDelay: '1s', animationDuration: '2s' }}></div>
+            <div className="absolute bottom-40 right-20 w-3 h-3 bg-emerald-400 rounded-full animate-ping shadow-lg shadow-emerald-400/50" style={{ animationDelay: '1.5s', animationDuration: '2s' }}></div>
+            <div className="absolute top-1/3 left-1/4 w-3 h-3 bg-cyan-400 rounded-full animate-ping shadow-lg shadow-cyan-400/50" style={{ animationDelay: '2s', animationDuration: '2s' }}></div>
+            <div className="absolute top-1/2 right-1/4 w-3 h-3 bg-pink-400 rounded-full animate-ping shadow-lg shadow-pink-400/50" style={{ animationDelay: '0.7s', animationDuration: '2s' }}></div>
+            <div className="absolute bottom-1/3 left-1/3 w-3 h-3 bg-yellow-400 rounded-full animate-ping shadow-lg shadow-yellow-400/50" style={{ animationDelay: '1.3s', animationDuration: '2s' }}></div>
+            <div className="absolute top-20 right-1/3 w-3 h-3 bg-red-400 rounded-full animate-ping shadow-lg shadow-red-400/50" style={{ animationDelay: '1.8s', animationDuration: '2s' }}></div>
+            <div className="absolute bottom-1/4 right-1/5 w-3 h-3 bg-indigo-400 rounded-full animate-ping shadow-lg shadow-indigo-400/50" style={{ animationDelay: '2.3s', animationDuration: '2s' }}></div>
+            
+            {/* Glitter Stars */}
+            <div className="absolute top-[30%] left-[15%] w-1 h-1 bg-white rounded-full animate-pulse" style={{ animationDelay: '0.2s', animationDuration: '1.5s' }}></div>
+            <div className="absolute top-[45%] right-[18%] w-1 h-1 bg-white rounded-full animate-pulse" style={{ animationDelay: '0.8s', animationDuration: '1.5s' }}></div>
+            <div className="absolute bottom-[30%] left-[30%] w-1 h-1 bg-white rounded-full animate-pulse" style={{ animationDelay: '1.4s', animationDuration: '1.5s' }}></div>
+            <div className="absolute top-[55%] right-[40%] w-1 h-1 bg-white rounded-full animate-pulse" style={{ animationDelay: '2s', animationDuration: '1.5s' }}></div>
+            <div className="absolute bottom-[45%] left-[45%] w-1 h-1 bg-white rounded-full animate-pulse" style={{ animationDelay: '0.5s', animationDuration: '1.5s' }}></div>
 
             {/* Glassmorphism Form Container */}
-            <div className="relative z-10 max-w-md w-full">
+            <div className="relative z-20 max-w-md w-full">
                 <div className="backdrop-blur-xl bg-white/10 rounded-2xl shadow-2xl border border-white/20 p-8 backdrop-saturate-150">
                     {/* Logo and Title */}
                     <div className="text-center mb-8">

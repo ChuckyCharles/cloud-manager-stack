@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, BackgroundTasks
 from typing import List
 from app.core.azure import AzureClient
 from app.schemas.azure import VirtualMachine, StorageAccount, AzureVMCreateRequest, AzureStorageCreateRequest, AzureCredentials
 import logging
 import traceback
+import asyncio
 
 # Configure logging
 logging.basicConfig(level=logging.DEBUG)
@@ -59,26 +60,50 @@ async def get_storage_accounts(
     """Get all Azure storage accounts"""
     return await azure_client.get_storage_accounts()
 
+async def _create_storage_background(azure_client: AzureClient, name: str, location: str, sku: str):
+    """Background task to create storage account"""
+    try:
+        logger.info(f"[BACKGROUND] Starting storage account creation: {name}")
+        result = await azure_client.create_storage_account(
+            name=name,
+            location=location,
+            sku=sku
+        )
+        logger.info(f"[BACKGROUND] Storage account {name} created successfully: {result}")
+    except Exception as e:
+        logger.error(f"[BACKGROUND] Failed to create storage account {name}: {str(e)}")
+        logger.error(f"[BACKGROUND] Traceback: {traceback.format_exc()}")
+
 @router.post("/storage/create-account")
 async def create_storage_account(
     request: AzureStorageCreateRequest,
+    background_tasks: BackgroundTasks,
     azure_client: AzureClient = Depends(get_azure_client)
 ):
-    """Create a new Azure storage account"""
+    """Create a new Azure storage account (asynchronously)"""
     logger.info(f"[DEBUG] Received Storage creation request: {request}")
     
     try:
-        logger.info(f"[DEBUG] Attempting to create Storage with azure_client: {type(azure_client)}")
-        
-        result = await azure_client.create_storage_account(
-            name=request.name,
-            location=request.location,
-            sku=request.sku
+        # Add the creation task to background tasks
+        background_tasks.add_task(
+            _create_storage_background,
+            azure_client,
+            request.name,
+            request.location,
+            request.sku
         )
         
-        logger.info(f"[DEBUG] Storage creation result: {result}")
-        response_data = {"message": f"Azure storage account {request.name} created successfully", "account": result}
-        logger.info(f"[DEBUG] Returning storage response: {response_data}")
+        # Return immediately with a pending status
+        response_data = {
+            "message": f"Storage account '{request.name}' creation initiated. This may take 30-60 seconds to complete.",
+            "status": "pending",
+            "account": {
+                "name": request.name,
+                "location": request.location,
+                "sku": request.sku
+            }
+        }
+        logger.info(f"[DEBUG] Returning immediate response: {response_data}")
         
         return response_data
     except HTTPException as e:
@@ -89,26 +114,50 @@ async def create_storage_account(
         logger.error(f"[DEBUG] Full traceback: {traceback.format_exc()}")
         raise HTTPException(status_code=500, detail=f"Error creating Azure storage account: {str(e)}")
 
+async def _create_vm_background(azure_client: AzureClient, name: str, location: str, vm_size: str):
+    """Background task to create VM"""
+    try:
+        logger.info(f"[BACKGROUND] Starting VM creation: {name}")
+        result = await azure_client.create_virtual_machine(
+            name=name,
+            location=location,
+            vm_size=vm_size
+        )
+        logger.info(f"[BACKGROUND] VM {name} created successfully: {result}")
+    except Exception as e:
+        logger.error(f"[BACKGROUND] Failed to create VM {name}: {str(e)}")
+        logger.error(f"[BACKGROUND] Traceback: {traceback.format_exc()}")
+
 @router.post("/virtual-machines/create")
 async def create_virtual_machine(
     request: AzureVMCreateRequest,
+    background_tasks: BackgroundTasks,
     azure_client: AzureClient = Depends(get_azure_client)
 ):
-    """Create a new Azure virtual machine"""
+    """Create a new Azure virtual machine (asynchronously)"""
     logger.info(f"[DEBUG] Received VM creation request: {request}")
     
     try:
-        logger.info(f"[DEBUG] Attempting to create VM with azure_client: {type(azure_client)}")
-        
-        result = await azure_client.create_virtual_machine(
-            name=request.name,
-            location=request.location,
-            vm_size=request.vm_size
+        # Add the creation task to background tasks
+        background_tasks.add_task(
+            _create_vm_background,
+            azure_client,
+            request.name,
+            request.location,
+            request.vm_size
         )
         
-        logger.info(f"[DEBUG] VM creation result: {result}")
-        response_data = {"message": f"Azure VM {request.name} created successfully", "vm": result}
-        logger.info(f"[DEBUG] Returning response: {response_data}")
+        # Return immediately with a pending status
+        response_data = {
+            "message": f"VM '{request.name}' creation initiated. This may take 2-5 minutes to complete.",
+            "status": "pending",
+            "vm": {
+                "name": request.name,
+                "location": request.location,
+                "vm_size": request.vm_size
+            }
+        }
+        logger.info(f"[DEBUG] Returning immediate response: {response_data}")
         
         return response_data
     except HTTPException as e:

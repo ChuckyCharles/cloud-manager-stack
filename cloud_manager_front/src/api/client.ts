@@ -5,7 +5,7 @@ const apiClient = axios.create({
     headers: {
         'Content-Type': 'application/json',
     },
-    timeout: 10000, // 10 seconds
+    timeout: 120000, // 120 seconds (2 minutes) for long-running cloud operations
 });
 
 // Request interceptor
