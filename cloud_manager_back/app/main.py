@@ -20,9 +20,14 @@ app = FastAPI(
 
 # Security middleware
 if settings.ENVIRONMENT == "production":
+    # Ensure the list includes the Render domain
+    hosts = settings.allowed_hosts_list
+    if ".onrender.com" not in str(hosts):
+        hosts.append("*.onrender.com")
+    
     app.add_middleware(
         TrustedHostMiddleware,
-        allowed_hosts=settings.allowed_hosts_list
+        allowed_hosts=hosts
     )
 
 # CORS middleware with permissive settings for local development
