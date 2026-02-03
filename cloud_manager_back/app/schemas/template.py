@@ -4,6 +4,7 @@ import datetime
 
 class CloudTemplate(BaseModel):
     id: str
+    filename: Optional[str] = None
     name: str
     platform: str  # e.g., AWS, Azure, GCP
     description: Optional[str]
@@ -12,6 +13,7 @@ class CloudTemplate(BaseModel):
 
 class KubernetesTemplate(BaseModel):
     id: str
+    filename: Optional[str] = None
     name: str
     k8s_version: str
     description: Optional[str]
@@ -20,6 +22,7 @@ class KubernetesTemplate(BaseModel):
 
 class CustomTemplate(BaseModel):
     id: str
+    filename: Optional[str] = None
     name: str
     template_type: str  # e.g., Ansible Playbook, CloudFormation, Terraform
     description: Optional[str]

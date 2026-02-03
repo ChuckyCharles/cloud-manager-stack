@@ -354,3 +354,389 @@ input[type="number"].bg-white:-webkit-autofill:focus {
 .light :focus-visible {
     @apply ring-blue-500 ring-offset-white;
 }
+
+/* Sidebar: dedicated scrollbar for quick navigation */
+.sidebar-scroll {
+    scrollbar-width: thin; /* Firefox */
+    scrollbar-color: rgba(0, 255, 240, 0.55) transparent;
+
+    /* Avoid layout shift when scrollbar appears (supported browsers) */
+    scrollbar-gutter: stable;
+}
+
+.sidebar-scroll::-webkit-scrollbar {
+    width: 10px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+    border-radius: 9999px;
+    background: linear-gradient(180deg, rgba(0, 255, 240, 0.55), rgba(255, 0, 204, 0.45));
+    border: 2px solid rgba(0, 0, 0, 0.20);
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, rgba(0, 255, 240, 0.75), rgba(255, 0, 204, 0.60));
+}
+
+/* Dark mode tuning */
+.dark .sidebar-scroll {
+    scrollbar-color: rgba(0, 255, 240, 0.65) transparent;
+}
+
+/* Light mode tuning */
+.light .sidebar-scroll {
+    scrollbar-color: rgba(8, 145, 178, 0.65) transparent;
+}
+
+.light .sidebar-scroll::-webkit-scrollbar-thumb {
+    background: linear-gradient(180deg, rgba(8, 145, 178, 0.55), rgba(37, 99, 235, 0.45));
+    border: 2px solid rgba(255, 255, 255, 0.30);
+}
+
+.light .sidebar-scroll::-webkit-scrollbar-thumb:hover {
+    background: linear-gradient(180deg, rgba(8, 145, 178, 0.75), rgba(37, 99, 235, 0.60));
+}
+
+/* Auth: dynamic cloud background (animated provider icons) */
+.auth-dynamic-bg {
+    background:
+        radial-gradient(
+            1200px circle at calc(50% + var(--mx, 0px)) calc(40% + var(--my, 0px)),
+            rgba(34, 211, 238, 0.32),
+            rgba(7, 12, 26, 0.98) 62%
+        ),
+        radial-gradient(950px circle at 10% 90%, rgba(255, 0, 204, 0.16), transparent 60%),
+        radial-gradient(1000px circle at 90% 18%, rgba(0, 255, 240, 0.16), transparent 62%),
+        radial-gradient(900px circle at 70% 85%, rgba(132, 0, 255, 0.12), transparent 60%),
+        linear-gradient(135deg, rgba(0, 255, 240, 0.08), rgba(255, 0, 204, 0.06), rgba(132, 0, 255, 0.06));
+    background-size: 140% 140%;
+    animation: auth-neon-shift 18s ease-in-out infinite;
+}
+
+@keyframes auth-neon-shift {
+    0%,
+    100% {
+        background-position: 0% 0%;
+        filter: saturate(1.25) contrast(1.08);
+    }
+    50% {
+        background-position: 100% 100%;
+        filter: saturate(1.45) contrast(1.12);
+    }
+}
+
+.auth-grid {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.16;
+    background-image:
+        linear-gradient(rgba(0, 255, 240, 0.16) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255, 0, 204, 0.12) 1px, transparent 1px);
+    background-size: 80px 80px;
+    mask-image: radial-gradient(circle at 50% 40%, black 0%, transparent 72%);
+}
+
+.auth-vignette {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 50% 40%, transparent 0%, rgba(0, 0, 0, 0.72) 72%),
+        radial-gradient(circle at 50% 40%, rgba(0, 255, 240, 0.06), transparent 60%);
+}
+
+.auth-orb {
+    position: absolute;
+    width: 520px;
+    height: 520px;
+    border-radius: 9999px;
+    filter: blur(52px);
+    opacity: 0.42;
+    pointer-events: none;
+    mix-blend-mode: screen;
+    animation: auth-orb-float 18s ease-in-out infinite;
+}
+
+.auth-orb-a {
+    left: -140px;
+    top: -120px;
+    background: radial-gradient(circle at 30% 30%, rgba(0, 255, 240, 0.85), transparent 60%);
+}
+
+.auth-orb-b {
+    right: -200px;
+    top: 18%;
+    width: 680px;
+    height: 680px;
+    animation-duration: 22s;
+    background: radial-gradient(circle at 30% 30%, rgba(255, 0, 204, 0.62), transparent 60%);
+}
+
+.auth-orb-c {
+    left: 14%;
+    bottom: -260px;
+    width: 760px;
+    height: 760px;
+    animation-duration: 26s;
+    background: radial-gradient(circle at 30% 30%, rgba(132, 0, 255, 0.55), transparent 60%);
+}
+
+@keyframes auth-orb-float {
+    0%,
+    100% {
+        transform: translate3d(var(--mx, 0px), var(--my, 0px), 0) scale(1);
+    }
+    50% {
+        transform: translate3d(calc(var(--mx, 0px) + 18px), calc(var(--my, 0px) - 22px), 0) scale(1.04);
+    }
+}
+
+.auth-particle {
+    position: absolute;
+    pointer-events: none;
+    transform: translate(calc(-50% + var(--mx, 0px)), calc(-50% + var(--my, 0px)));
+    color: rgba(255, 255, 255, 0.92);
+    mix-blend-mode: screen;
+}
+
+.auth-particle-inner {
+    display: inline-flex;
+    filter:
+        hue-rotate(var(--h, 0deg))
+        drop-shadow(0 0 10px rgba(0, 255, 240, 0.28))
+        drop-shadow(0 0 22px rgba(255, 0, 204, 0.18))
+        drop-shadow(0 0 30px rgba(132, 0, 255, 0.14));
+    text-shadow:
+        0 0 12px rgba(0, 255, 240, 0.24),
+        0 0 22px rgba(255, 0, 204, 0.16);
+    animation-name: auth-particle-float, auth-neon-flicker;
+    animation-timing-function: ease-in-out, steps(2, end);
+    animation-iteration-count: infinite, infinite;
+    will-change: transform, opacity;
+}
+
+@keyframes auth-neon-flicker {
+    0%,
+    100% {
+        opacity: 0.95;
+    }
+    45% {
+        opacity: 0.72;
+    }
+    55% {
+        opacity: 0.98;
+    }
+    70% {
+        opacity: 0.84;
+    }
+}
+
+@keyframes auth-particle-float {
+    0% {
+        transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+    }
+    45% {
+        transform: translate3d(var(--dx, 0px), var(--dy, 0px), 0) rotate(180deg) scale(1.05);
+    }
+    100% {
+        transform: translate3d(0, 0, 0) rotate(360deg) scale(1);
+    }
+}
+
+.auth-aurora {
+    position: absolute;
+    inset: -40%;
+    pointer-events: none;
+    opacity: 0.55;
+    filter: blur(70px) saturate(1.4);
+    mix-blend-mode: screen;
+    background:
+        radial-gradient(circle at 20% 25%, rgba(0, 255, 240, 0.28), transparent 45%),
+        radial-gradient(circle at 75% 30%, rgba(255, 0, 204, 0.20), transparent 48%),
+        radial-gradient(circle at 55% 80%, rgba(132, 0, 255, 0.18), transparent 52%),
+        conic-gradient(from 180deg at 50% 50%, rgba(0, 255, 240, 0.08), rgba(255, 0, 204, 0.08), rgba(132, 0, 255, 0.08), rgba(0, 255, 240, 0.08));
+    animation: auth-aurora 14s ease-in-out infinite;
+}
+
+@keyframes auth-aurora {
+    0%,
+    100% {
+        transform: translate3d(-2%, -1%, 0) rotate(0deg);
+    }
+    50% {
+        transform: translate3d(2%, 1%, 0) rotate(10deg);
+    }
+}
+
+.auth-scanlines {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.12;
+    mix-blend-mode: overlay;
+    background: repeating-linear-gradient(
+        to bottom,
+        rgba(255, 255, 255, 0.08) 0px,
+        rgba(255, 255, 255, 0.02) 1px,
+        transparent 3px,
+        transparent 7px
+    );
+    animation: auth-scan 8s linear infinite;
+}
+
+@keyframes auth-scan {
+    0% {
+        transform: translateY(0);
+    }
+    100% {
+        transform: translateY(14px);
+    }
+}
+
+.auth-grain {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0.08;
+    mix-blend-mode: overlay;
+    background-image:
+        radial-gradient(rgba(255, 255, 255, 0.18) 1px, transparent 1px),
+        radial-gradient(rgba(0, 255, 240, 0.10) 1px, transparent 1px),
+        radial-gradient(rgba(255, 0, 204, 0.08) 1px, transparent 1px);
+    background-size: 3px 3px, 4px 4px, 5px 5px;
+    background-position: 0 0, 24px 18px, -10px 12px;
+    animation: auth-grain 10s steps(2, end) infinite;
+}
+
+@keyframes auth-grain {
+    0% {
+        transform: translate3d(0, 0, 0);
+    }
+    25% {
+        transform: translate3d(-2%, 1%, 0);
+    }
+    50% {
+        transform: translate3d(1%, -2%, 0);
+    }
+    75% {
+        transform: translate3d(2%, 2%, 0);
+    }
+    100% {
+        transform: translate3d(0, 0, 0);
+    }
+}
+
+.auth-links-canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    opacity: 0.9;
+    mix-blend-mode: screen;
+}
+
+.auth-provider-node {
+    position: absolute;
+    border-radius: 9999px;
+    pointer-events: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    /* brand base + glass overlay */
+    background:
+        radial-gradient(circle at 30% 25%, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0.04) 55%, rgba(0, 0, 0, 0.22) 100%),
+        linear-gradient(135deg, var(--brandA, #00FFF0), var(--brandB, #8400FF));
+
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.08) inset,
+        0 0 14px rgba(0, 0, 0, 0.35),
+        0 0 22px var(--brandA, rgba(0, 255, 240, 0.45));
+
+    filter: saturate(1.25);
+    will-change: transform, opacity;
+}
+
+/* rotating neon ring */
+.auth-provider-node::before {
+    content: "";
+    position: absolute;
+    inset: -3px;
+    border-radius: inherit;
+    padding: 1px;
+    background: conic-gradient(from var(--rot, 0deg), var(--brandA, #00FFF0), var(--brandB, #8400FF), var(--brandA, #00FFF0));
+    -webkit-mask:
+        linear-gradient(#000 0 0) content-box,
+        linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    opacity: 0.75;
+    filter: blur(0.2px);
+}
+
+.auth-provider-node::after {
+    content: "";
+    position: absolute;
+    inset: -7px;
+    border-radius: inherit;
+    transform: rotate(var(--rot, 0deg));
+    background: radial-gradient(circle at 50% 50%, var(--brandA, #00FFF0), transparent 62%);
+    filter: blur(10px);
+    opacity: 0.24;
+}
+
+.auth-provider-node-inner {
+    position: relative;
+    width: 74%;
+    height: 74%;
+    border-radius: 9999px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    background: rgba(8, 12, 20, 0.22);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+    color: var(--iconColor, #ffffff);
+
+    box-shadow:
+        0 0 18px rgba(255, 255, 255, 0.08),
+        0 0 28px rgba(0, 255, 240, 0.10);
+
+    /* pulse on inner so the node remains centered */
+    animation: auth-node-pulse 4.2s ease-in-out infinite;
+    transform-origin: center;
+}
+
+.auth-provider-node-inner svg {
+    width: 70%;
+    height: 70%;
+}
+
+@keyframes auth-node-pulse {
+    0%,
+    100% {
+        transform: scale(1);
+    }
+    50% {
+        transform: scale(1.05);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .auth-orb,
+    .auth-particle-inner,
+    .auth-aurora,
+    .auth-scanlines,
+    .auth-grain,
+    .auth-provider-node,
+    .auth-provider-node-inner {
+        animation: none !important;
+    }
+}

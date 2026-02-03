@@ -1,13 +1,23 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { FaTimes, FaUpload, FaLink, FaFileAlt, FaCheckCircle, FaShieldAlt } from 'react-icons/fa';
 import { toast } from 'react-toastify';
+import { reportStore } from '../../utils/cmStore';
 
-const RunReportModal = ({ isOpen, onClose }) => {
+const RunReportModal = ({ isOpen, onClose, onStarted }) => {
     const [selectedStandard, setSelectedStandard] = useState('');
     const [uploadMethod, setUploadMethod] = useState('upload'); // 'upload' or 'link'
     const [documentLink, setDocumentLink] = useState('');
     const [selectedFile, setSelectedFile] = useState(null);
     const [isScanning, setIsScanning] = useState(false);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        setSelectedStandard('');
+        setUploadMethod('upload');
+        setDocumentLink('');
+        setSelectedFile(null);
+        setIsScanning(false);
+    }, [isOpen]);
 
     if (!isOpen) return null;
 
@@ -94,10 +104,23 @@ const RunReportModal = ({ isOpen, onClose }) => {
         setIsScanning(true);
 
         try {
-            // Simulate API call for compliance scan
-            await new Promise(resolve => setTimeout(resolve, 2000));
-            
-            toast.success(`Compliance scan started for ${complianceStandards.find(s => s.id === selectedStandard)?.name}. Results will be available shortly.`);
+            const standard = complianceStandards.find(s => s.id === selectedStandard);
+            const input = selectedStandard === 'custom'
+                ? {
+                    type: uploadMethod,
+                    fileName: uploadMethod === 'upload' ? selectedFile?.name : null,
+                    link: uploadMethod === 'link' ? documentLink : null,
+                }
+                : null;
+
+            const report = reportStore.runScan({
+                standardId: selectedStandard,
+                standardName: standard?.name || selectedStandard,
+                input,
+            });
+
+            toast.success(`Compliance scan started for ${standard?.name || selectedStandard}. View results in Security → Compliance.`);
+            onStarted?.(report);
             onClose();
         } catch (error) {
             toast.error('Failed to start compliance scan');

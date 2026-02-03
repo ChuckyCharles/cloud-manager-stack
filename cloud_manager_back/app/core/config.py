@@ -54,6 +54,12 @@ class Settings(BaseSettings):
     # GCP Settings
     GCP_PROJECT_ID: Optional[str] = Field(default=None, env="GCP_PROJECT_ID")
     GCP_CREDENTIALS_PATH: Optional[str] = Field(default=None, env="GCP_CREDENTIALS_PATH")
+
+    # GCP Billing Export (BigQuery)
+    # Cost data is not available directly from Cloud Billing API; use a BigQuery billing export instead.
+    GCP_BILLING_EXPORT_PROJECT: Optional[str] = Field(default=None, env="GCP_BILLING_EXPORT_PROJECT")
+    GCP_BILLING_EXPORT_DATASET: Optional[str] = Field(default=None, env="GCP_BILLING_EXPORT_DATASET")
+    GCP_BILLING_EXPORT_TABLE: Optional[str] = Field(default=None, env="GCP_BILLING_EXPORT_TABLE")
     
     # Environment
     ENVIRONMENT: str = Field(default="development", env="ENVIRONMENT")

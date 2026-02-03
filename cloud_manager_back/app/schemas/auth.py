@@ -61,6 +61,11 @@ class UserResponse(BaseModel):
         from_attributes = True
 
 
+class TokenWithUser(Token):
+    # Optional to keep backwards compatibility for clients expecting only tokens.
+    user: Optional[UserResponse] = None
+
+
 class UserUpdate(BaseModel):
     full_name: Optional[str] = Field(None, min_length=2, max_length=100)
     company: Optional[str] = Field(None, max_length=100)

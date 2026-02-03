@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { FaServer, FaDatabase, FaCloud } from 'react-icons/fa';
 import { awsService } from '../../../api/services/awsService.ts';
-import { ToastContainer, toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import { toast } from 'react-toastify';
 
 // EC2 Launch Modal Component with Dropdowns
 const EC2LaunchModal = ({ show, onClose, onLaunch }) => {
@@ -574,7 +573,6 @@ const PublicCloudAWS = () => {
             <ManageRDSInstancesModal show={showManageRDSInstancesModal} onClose={() => setShowManageRDSInstancesModal(false)} />
             <ConfigureRDSBackupsModal show={showConfigureRDSBackupsModal} onClose={() => setShowConfigureRDSBackupsModal(false)} />
 
-            <ToastContainer position="bottom-right" autoClose={5000} hideProgressBar={false} newestOnTop={false} closeOnClick rtl={false} pauseOnFocusLoss draggable pauseOnHover />
         </div>
     );
 };

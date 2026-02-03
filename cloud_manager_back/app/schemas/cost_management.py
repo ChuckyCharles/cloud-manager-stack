@@ -1,5 +1,5 @@
 from pydantic import BaseModel
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict
 
 class AWSMetricValue(BaseModel):
     amount: str
@@ -32,4 +32,15 @@ class BudgetStatus(BaseModel):
     spent: float
     forecasted_spend: float
     unit: str
-    status: str # e.g., OK, WARN, ALERT 
+    status: str # e.g., OK, WARN, ALERT
+
+class ProviderMonthlyCost(BaseModel):
+    provider: str
+    connected: bool
+    total_cost: Optional[AWSMetricValue] = None
+    error: Optional[str] = None
+
+class MultiCloudMonthlyCostSummary(BaseModel):
+    month: str  # YYYY-MM
+    total_cost: AWSMetricValue
+    providers: Dict[str, ProviderMonthlyCost]

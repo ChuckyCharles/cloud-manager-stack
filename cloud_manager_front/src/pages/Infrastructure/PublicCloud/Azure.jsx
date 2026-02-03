@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { FaServer, FaDatabase, FaCloud } from 'react-icons/fa';
 import azureService from '../../../api/services/azureService.ts';
-import { ToastContainer, toast } from 'react-toastify';
-import 'react-toastify/dist/ReactToastify.css';
+import { toast } from 'react-toastify';
 
 // Virtual Machine Launch Modal Component
 const AzureVMLaunchModal = ({ show, onClose, onLaunch }) => {
@@ -518,7 +517,6 @@ const PublicCloudAzure = () => {
             <ManageStorageModal show={showManageStorageModal} onClose={() => setShowManageStorageModal(false)} />
             <ManageSQLModal show={showManageSQLModal} onClose={() => setShowManageSQLModal(false)} />
 
-            <ToastContainer position="bottom-right" autoClose={5000} hideProgressBar={false} newestOnTop={false} closeOnClick rtl={false} pauseOnFocusLoss draggable pauseOnHover />
         </div>
     );
 };

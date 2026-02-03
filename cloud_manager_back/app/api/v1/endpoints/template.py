@@ -9,7 +9,9 @@ import subprocess
 
 router = APIRouter()
 
-TEMPLATE_DIR = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../../../Frontend/Charles_v3/public/templates'))
+REPO_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), '../../../../../'))
+# Source templates from the frontend public directory (dev-friendly default)
+TEMPLATE_DIR = os.path.join(REPO_ROOT, 'cloud_manager_front', 'public', 'templates')
 
 def get_template_client() -> TemplateClient:
     return TemplateClient()
@@ -19,30 +21,21 @@ async def get_cloud_templates(
     template_client: TemplateClient = Depends(get_template_client)
 ):
     """Get all cloud templates"""
-    templates = await template_client.get_cloud_templates()
-    if not templates:
-        raise HTTPException(status_code=500, detail="Could not retrieve cloud templates.")
-    return templates
+    return await template_client.get_cloud_templates()
 
 @router.get("/kubernetes", response_model=List[KubernetesTemplate])
 async def get_kubernetes_templates(
     template_client: TemplateClient = Depends(get_template_client)
 ):
     """Get all Kubernetes templates"""
-    templates = await template_client.get_kubernetes_templates()
-    if not templates:
-        raise HTTPException(status_code=500, detail="Could not retrieve Kubernetes templates.")
-    return templates
+    return await template_client.get_kubernetes_templates()
 
 @router.get("/custom", response_model=List[CustomTemplate])
 async def get_custom_templates(
     template_client: TemplateClient = Depends(get_template_client)
 ):
     """Get all custom templates"""
-    templates = await template_client.get_custom_templates()
-    if not templates:
-        raise HTTPException(status_code=500, detail="Could not retrieve custom templates.")
-    return templates
+    return await template_client.get_custom_templates()
 
 @router.get("/content/{template_filename}")
 def get_template_content(template_filename: str):

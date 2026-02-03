@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks
+from fastapi import APIRouter, Depends, HTTPException, status, BackgroundTasks, Request
 from fastapi.security import OAuth2PasswordRequestForm
 from sqlalchemy.orm import Session
 from typing import Any
@@ -9,7 +9,8 @@ from app.core.database import get_db
 from app.core.config import settings
 from app.core.security import verify_password, get_password_hash, get_current_active_user
 from app.core.email_service import email_service, generate_verification_code
-from app.models.user import User, AuditLog, VerificationCode
+from app.core.audit_logger import log_audit_event
+from app.models.user import User, VerificationCode
 from app.schemas.auth import (
     UserRegister, UserLogin, LoginVerifyRequest, UserResponse,
     Token, TokenRefresh, TokenData, VerifyEmailRequest, SendVerificationCodeRequest
@@ -162,6 +163,7 @@ def send_verification_code(
 
 @router.post("/login", response_model=dict)
 def login(
+    request: Request,
     form_data: OAuth2PasswordRequestForm = Depends(), 
     background_tasks: BackgroundTasks = BackgroundTasks(),
     db: Session = Depends(get_db)
@@ -170,19 +172,71 @@ def login(
     First step of login: Validate credentials and send 2FA code to email.
     Non-existent users will be rejected here.
     """
+    ip_address = request.client.host if request.client else None
+    user_agent = request.headers.get("user-agent")
+    username_or_email = form_data.username
+
     # Allow login via username or email
-    user = db.query(User).filter((User.username == form_data.username) | (User.email == form_data.username)).first()
+    user = db.query(User).filter((User.username == username_or_email) | (User.email == username_or_email)).first()
     if not user:
+        log_audit_event(
+            db,
+            user_id=None,
+            action="LOGIN_FAILED",
+            resource_type="AUTH",
+            resource_id=username_or_email,
+            details={"username_or_email": username_or_email, "reason": "user_not_found"},
+            ip_address=ip_address,
+            user_agent=user_agent,
+            success=False,
+            error_message="Incorrect username/email or password",
+        )
         raise HTTPException(status_code=400, detail="Incorrect username/email or password")
-    
+
     if not verify_password(form_data.password, user.hashed_password):
+        log_audit_event(
+            db,
+            user_id=user.id,
+            action="LOGIN_FAILED",
+            resource_type="AUTH",
+            resource_id=str(user.id),
+            details={"username_or_email": username_or_email, "reason": "bad_password"},
+            ip_address=ip_address,
+            user_agent=user_agent,
+            success=False,
+            error_message="Incorrect username/email or password",
+        )
         raise HTTPException(status_code=400, detail="Incorrect username/email or password")
 
     if not user.is_active:
+        log_audit_event(
+            db,
+            user_id=user.id,
+            action="LOGIN_FAILED",
+            resource_type="AUTH",
+            resource_id=str(user.id),
+            details={"username_or_email": username_or_email, "reason": "inactive"},
+            ip_address=ip_address,
+            user_agent=user_agent,
+            success=False,
+            error_message="User account is inactive",
+        )
         raise HTTPException(status_code=400, detail="User account is inactive")
-    
+
     # Check if user is verified (required for login)
     if not user.is_verified:
+        log_audit_event(
+            db,
+            user_id=user.id,
+            action="LOGIN_FAILED",
+            resource_type="AUTH",
+            resource_id=str(user.id),
+            details={"username_or_email": username_or_email, "reason": "email_not_verified"},
+            ip_address=ip_address,
+            user_agent=user_agent,
+            success=False,
+            error_message="Email verification required",
+        )
         raise HTTPException(
             status_code=403,
             detail="Email verification required. Please verify your email first."
@@ -216,6 +270,18 @@ def login(
         user.username
     )
 
+    log_audit_event(
+        db,
+        user_id=user.id,
+        action="LOGIN_2FA_SENT",
+        resource_type="AUTH",
+        resource_id=str(user.id),
+        details={"username_or_email": username_or_email, "email": user.email},
+        ip_address=ip_address,
+        user_agent=user_agent,
+        success=True,
+    )
+
     # Return immediately - email will be sent in background
     return {
         "message": "Verification code sent to your email",
@@ -224,33 +290,77 @@ def login(
 
 
 @router.post("/login/verify", response_model=Token)
-def login_verify(request: LoginVerifyRequest, db: Session = Depends(get_db)) -> Any:
+def login_verify(
+    request: Request,
+    body: LoginVerifyRequest,
+    db: Session = Depends(get_db)
+) -> Any:
     """
     Second step of login: Verify 2FA code and return tokens.
     User must exist and code must be valid.
     """
+    ip_address = request.client.host if request.client else None
+    user_agent = request.headers.get("user-agent")
+    username_or_email = body.username_or_email
+
     # Find user by username or email
     user = db.query(User).filter(
-        (User.username == request.username_or_email) | 
-        (User.email == request.username_or_email)
+        (User.username == username_or_email) | 
+        (User.email == username_or_email)
     ).first()
     
     if not user:
+        log_audit_event(
+            db,
+            user_id=None,
+            action="LOGIN_FAILED",
+            resource_type="AUTH",
+            resource_id=username_or_email,
+            details={"username_or_email": username_or_email, "reason": "user_not_found"},
+            ip_address=ip_address,
+            user_agent=user_agent,
+            success=False,
+            error_message="User not found",
+        )
         raise HTTPException(status_code=404, detail="User not found")
     
     if not user.is_active:
+        log_audit_event(
+            db,
+            user_id=user.id,
+            action="LOGIN_FAILED",
+            resource_type="AUTH",
+            resource_id=str(user.id),
+            details={"username_or_email": username_or_email, "reason": "inactive"},
+            ip_address=ip_address,
+            user_agent=user_agent,
+            success=False,
+            error_message="User account is inactive",
+        )
         raise HTTPException(status_code=400, detail="User account is inactive")
 
     # Find valid login verification code
     verification_code = db.query(VerificationCode).filter(
         VerificationCode.user_id == user.id,
-        VerificationCode.code == request.verification_code,
+        VerificationCode.code == body.verification_code,
         VerificationCode.code_type == "login",
         VerificationCode.is_used == False,
         VerificationCode.expires_at > datetime.utcnow()
     ).first()
 
     if not verification_code:
+        log_audit_event(
+            db,
+            user_id=user.id,
+            action="LOGIN_FAILED",
+            resource_type="AUTH",
+            resource_id=str(user.id),
+            details={"username_or_email": username_or_email, "reason": "invalid_2fa_code"},
+            ip_address=ip_address,
+            user_agent=user_agent,
+            success=False,
+            error_message="Invalid or expired verification code",
+        )
         raise HTTPException(status_code=400, detail="Invalid or expired verification code")
 
     # Mark code as used
@@ -264,6 +374,18 @@ def login_verify(request: LoginVerifyRequest, db: Session = Depends(get_db)) -> 
     user.last_login = datetime.utcnow()
     db.add(user)
     db.commit()
+
+    log_audit_event(
+        db,
+        user_id=user.id,
+        action="LOGIN_SUCCESS",
+        resource_type="AUTH",
+        resource_id=str(user.id),
+        details={"username_or_email": username_or_email},
+        ip_address=ip_address,
+        user_agent=user_agent,
+        success=True,
+    )
 
     return tokens
 

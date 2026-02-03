@@ -1,8 +1,9 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { FaTimes, FaPlus, FaTrash, FaShieldAlt } from 'react-icons/fa';
 import { toast } from 'react-toastify';
+import { policyStore } from '../../utils/cmStore';
 
-const CreatePolicyModal = ({ isOpen, onClose }) => {
+const CreatePolicyModal = ({ isOpen, onClose, onCreated }) => {
     const [policyName, setPolicyName] = useState('');
     const [policyDescription, setPolicyDescription] = useState('');
     const [severity, setSeverity] = useState('medium');
@@ -14,6 +15,20 @@ const CreatePolicyModal = ({ isOpen, onClose }) => {
         value: ''
     }]);
     const [isSaving, setIsSaving] = useState(false);
+
+    useEffect(() => {
+        if (!isOpen) return;
+        setPolicyName('');
+        setPolicyDescription('');
+        setSeverity('medium');
+        setRules([{
+            id: 1,
+            resourceType: '',
+            condition: '',
+            operator: '',
+            value: ''
+        }]);
+    }, [isOpen]);
 
     if (!isOpen) return null;
 
@@ -151,23 +166,17 @@ const CreatePolicyModal = ({ isOpen, onClose }) => {
         setIsSaving(true);
 
         try {
-            // Simulate API call to save policy
-            await new Promise(resolve => setTimeout(resolve, 1500));
-            
-            toast.success(`Policy "${policyName}" created successfully`);
+            // Persist policy locally (backend integration can replace this later)
+            const created = policyStore.create({
+                name: policyName.trim(),
+                description: policyDescription.trim(),
+                severity,
+                rules: rules.map(({ id, ...rest }) => rest),
+            });
+
+            toast.success(`Policy "${created.name}" created successfully`);
+            onCreated?.(created);
             onClose();
-            
-            // Reset form
-            setPolicyName('');
-            setPolicyDescription('');
-            setSeverity('medium');
-            setRules([{
-                id: 1,
-                resourceType: '',
-                condition: '',
-                operator: '',
-                value: ''
-            }]);
         } catch (error) {
             toast.error('Failed to create policy');
         } finally {

@@ -3,13 +3,17 @@ import Sidebar from "../components/Sidebar";
 import Navbar from "../components/Navbar";
 import Footer from "../components/Footer";
 import { Outlet, useLocation } from "react-router-dom";
+import { ToastContainer } from "react-toastify";
 import { useTheme } from "../context/ThemeContext";
+import { useAuth } from "../context/AuthContext";
+import auditService from "../api/services/auditService";
 
 const Layout = () => {
     const location = useLocation();
     const [isCollapsed, setIsCollapsed] = useState(false);
     const [isSidebarOpen, setIsSidebarOpen] = useState(window.innerWidth >= 768);
     const [isLoading, setIsLoading] = useState(false);
+    const { isAuthenticated, user } = useAuth();
     const { isDarkMode, colors } = useTheme();
 
     useEffect(() => {
@@ -18,6 +22,22 @@ const Layout = () => {
         const timer = setTimeout(() => setIsLoading(false), 300);
         return () => clearTimeout(timer);
     }, [location]);
+
+    useEffect(() => {
+        // Log UI navigation as an audit activity event (best-effort)
+        if (!isAuthenticated || !user) return;
+
+        auditService
+            .logActivity({
+                action: "UI_NAVIGATE",
+                resource_type: "ROUTE",
+                resource_id: location.pathname,
+                details: { pathname: location.pathname },
+            })
+            .catch(() => {
+                // ignore telemetry failures
+            });
+    }, [isAuthenticated, user, location.pathname]);
 
     useEffect(() => {
         const handleResize = () => {
@@ -110,6 +130,18 @@ const Layout = () => {
 
                 {/* Footer */}
                 <Footer isCollapsed={isCollapsed} />
+
+                {/* Global toast notifications (used by navbar quick actions & pages) */}
+                <ToastContainer
+                    position="bottom-right"
+                    autoClose={5000}
+                    hideProgressBar={false}
+                    newestOnTop={false}
+                    closeOnClick
+                    pauseOnFocusLoss
+                    draggable
+                    pauseOnHover
+                />
             </div>
         </div>
     );

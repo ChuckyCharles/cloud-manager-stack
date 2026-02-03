@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import authService from '../../api/services/authService';
 import apiClient from '../../api/client';
+import authBackground from '../../assets/auth-background.png';
 
 const Login = () => {
     const [usernameOrEmail, setUsernameOrEmail] = useState('');
@@ -78,16 +79,15 @@ const Login = () => {
         }
     };
 
-    const backgroundUrl = "/auth/backgr.png";
     const inputClassName =
         "w-full px-4 py-3 rounded-lg bg-white/10 border border-white/25 text-white placeholder-white/60 focus:outline-none focus:ring-2 focus:ring-white/30 focus:border-white/40";
 
     return (
         <div
-            className="min-h-screen flex items-center justify-center px-4 py-12 bg-cover bg-center bg-no-repeat relative"
-            style={{ backgroundImage: `url(${backgroundUrl})` }}
+            className="min-h-screen flex items-center justify-center px-4 py-12 relative overflow-hidden bg-cover bg-center"
+            style={{ backgroundImage: `url(${authBackground})` }}
         >
-            <div className="absolute inset-0 bg-slate-950/50" />
+            <div className="absolute inset-0 bg-slate-950/60" />
 
             <div className="relative z-10 w-full max-w-md">
                 <div className="backdrop-blur-xl bg-white/10 rounded-2xl shadow-2xl border border-white/20 p-8">

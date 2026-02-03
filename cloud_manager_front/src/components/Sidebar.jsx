@@ -113,7 +113,7 @@ const Sidebar = ({ isCollapsed, isSidebarOpen, closeSidebar }) => {
             </div>
 
             {/* Navigation - Scrollable area */}
-            <div className="overflow-y-auto cursor-pointer scrollbar-hide flex-1 p-5">
+            <div className="overflow-y-auto cursor-pointer sidebar-scroll flex-1 p-5 pr-3">
                 <nav className="space-y-4">
                     <NavItem
                         onClick={() => { navigate("/dashboard"); closeSidebar(); }}

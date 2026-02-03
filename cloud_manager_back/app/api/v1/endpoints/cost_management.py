@@ -1,7 +1,12 @@
 from fastapi import APIRouter, Depends, HTTPException, Query
-from typing import List, Dict, Any
+from typing import List
 from app.core.cost_management import CostClient
-from app.schemas.cost_management import AWSCostExplorerData, ResourceOptimizationSuggestion, BudgetStatus
+from app.schemas.cost_management import (
+    AWSCostExplorerData,
+    ResourceOptimizationSuggestion,
+    BudgetStatus,
+    MultiCloudMonthlyCostSummary,
+)
 from datetime import date, timedelta
 
 router = APIRouter()
@@ -25,10 +30,11 @@ async def get_aws_daily_costs(
     # For simplicity, we'll let the AWS API handle exact limits for now, but 
     # in a real app, you might want to add more robust validation here.
 
-    cost_data = await cost_client.get_aws_daily_costs(start_date.isoformat(), end_date.isoformat())
-    if not cost_data:
-        raise HTTPException(status_code=500, detail="Could not retrieve AWS daily costs. Check backend logs for details.")
-    return AWSCostExplorerData(results_by_time=cost_data)
+    # AWS Cost Explorer expects end date to be exclusive
+    end_exclusive = end_date + timedelta(days=1)
+
+    cost_data = await cost_client.get_aws_daily_costs(start_date.isoformat(), end_exclusive.isoformat())
+    return AWSCostExplorerData(results_by_time=cost_data or [])
 
 @router.get("/resource-optimization-suggestions", response_model=List[ResourceOptimizationSuggestion])
 async def get_resource_optimization_suggestions(
@@ -49,3 +55,21 @@ async def get_budget_status(
     if not budgets:
         raise HTTPException(status_code=500, detail="Could not retrieve budget status.")
     return budgets
+
+
+@router.get("/monthly-summary", response_model=MultiCloudMonthlyCostSummary)
+async def get_monthly_summary(
+    month: str = Query(..., description="Month in YYYY-MM format"),
+    cost_client: CostClient = Depends(get_cost_client),
+):
+    """Get per-provider totals (AWS/Azure/GCP) + combined total for a given month."""
+    try:
+        # Basic validation only; downstream clients will handle auth/config errors.
+        if len(month) != 7 or month[4] != '-':
+            raise HTTPException(status_code=400, detail="month must be in YYYY-MM format")
+        summary = await cost_client.get_multicloud_monthly_summary(month)
+        return summary
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Failed to fetch monthly cost summary: {str(e)}")

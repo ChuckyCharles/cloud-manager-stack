@@ -210,10 +210,16 @@ const Navbar = ({ isCollapsed, toggleSidebar, isSidebarOpen, toggleSidebarVisibi
             <RunReportModal 
                 isOpen={isRunReportModalOpen} 
                 onClose={() => setIsRunReportModalOpen(false)}
+                onStarted={() => {
+                    navigate('/security/compliance');
+                }}
             />
             <CreatePolicyModal 
                 isOpen={isCreatePolicyModalOpen} 
                 onClose={() => setIsCreatePolicyModalOpen(false)}
+                onCreated={() => {
+                    navigate('/iam/policies');
+                }}
             />
         </div>
     );

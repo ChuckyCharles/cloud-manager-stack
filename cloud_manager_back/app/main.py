@@ -3,6 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 from app.core.config import settings
 from app.api.v1.api import api_router
+from app.middleware.audit import AuditLogMiddleware
 from dotenv import load_dotenv
 import os
 
@@ -40,6 +41,9 @@ app.add_middleware(
     allow_headers=["*"],
     expose_headers=["Content-Range", "X-Content-Range"]
 )
+
+# Audit logging (captures authenticated API activity)
+app.add_middleware(AuditLogMiddleware)
 
 # Include API router
 app.include_router(api_router, prefix=settings.API_V1_STR)

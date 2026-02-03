@@ -8,16 +8,30 @@ from typing import Dict, List, Optional
 import asyncio
 import concurrent.futures
 
+# Global storage for AWS credentials (in production, use Redis or database)
+_aws_credentials: Dict[str, str] = {}
+
 class AWSClient:
     def __init__(self):
         self._session = None
         self._clients = {}
+
+        region = _aws_credentials.get('region') or settings.AWS_REGION
         self.config = Config(
-            region_name=settings.AWS_REGION,
+            region_name=region,
             retries=dict(
                 max_attempts=3
             )
         )
+
+        # Prefer credentials set via API (in-memory) over env vars
+        if _aws_credentials.get('access_key_id') and _aws_credentials.get('secret_access_key'):
+            self._session = boto3.Session(
+                aws_access_key_id=_aws_credentials['access_key_id'],
+                aws_secret_access_key=_aws_credentials['secret_access_key'],
+                region_name=region,
+            )
+
         self._initialize_clients()
 
     def _initialize_clients(self):
@@ -80,11 +94,22 @@ class AWSClient:
 
     def set_credentials(self, access_key_id: str, secret_access_key: str, region: str):
         """Set AWS credentials for the session"""
+        _aws_credentials['access_key_id'] = access_key_id
+        _aws_credentials['secret_access_key'] = secret_access_key
+        _aws_credentials['region'] = region
+
         self._session = boto3.Session(
             aws_access_key_id=access_key_id,
             aws_secret_access_key=secret_access_key,
             region_name=region
         )
+
+        # Update config to match provided region
+        self.config = Config(
+            region_name=region,
+            retries=dict(max_attempts=3)
+        )
+
         self._initialize_clients()
 
     async def handle_aws_error(self, error: ClientError):

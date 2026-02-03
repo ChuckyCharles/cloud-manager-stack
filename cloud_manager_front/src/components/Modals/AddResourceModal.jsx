@@ -13,19 +13,19 @@ const AddResourceModal = ({ isOpen, onClose }) => {
             name: 'AWS',
             icon: <FaAws className="text-4xl text-orange-500" />,
             description: 'Amazon Web Services',
-            path: '/infrastructure/public-cloud/aws'
+            path: '/public-cloud/aws'
         },
         {
             name: 'Azure',
             icon: <FaCloud className="text-4xl text-blue-500" />,
             description: 'Microsoft Azure',
-            path: '/infrastructure/public-cloud/azure'
+            path: '/public-cloud/azure'
         },
         {
             name: 'GCP',
             icon: <FaCloud className="text-4xl text-yellow-500" />,
             description: 'Google Cloud Platform',
-            path: '/infrastructure/public-cloud/gcp'
+            path: '/public-cloud/gcp'
         }
     ];
 
@@ -34,19 +34,19 @@ const AddResourceModal = ({ isOpen, onClose }) => {
             name: 'VMware',
             icon: <FaServer className="text-4xl text-gray-600" />,
             description: 'VMware vSphere/vCenter',
-            path: '/infrastructure/private-cloud/vmware'
+            path: '/private-cloud/vmware'
         },
         {
             name: 'OpenStack',
             icon: <FaCloud className="text-4xl text-red-600" />,
             description: 'OpenStack Infrastructure',
-            path: '/infrastructure/private-cloud/openstack'
+            path: '/private-cloud/openstack'
         },
         {
             name: 'Kubernetes',
             icon: <FaDocker className="text-4xl text-blue-600" />,
             description: 'Kubernetes Clusters',
-            path: '/infrastructure/private-cloud/kubernetes'
+            path: '/kubernetes/clusters'
         }
     ];
 

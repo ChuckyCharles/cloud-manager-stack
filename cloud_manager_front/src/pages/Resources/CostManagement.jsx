@@ -1,16 +1,46 @@
-import React, { useEffect, useState } from 'react';
-import { getAWSDailyCosts, getResourceOptimizationSuggestions, getBudgetStatus } from '../../api/services/costManagementService.ts';
-import { subDays, format } from 'date-fns';
-import { FaAws, FaMicrosoft, FaGoogle, FaChartLine, FaDollarSign, FaExclamationTriangle, FaCheckCircle, FaInfoCircle, FaArrowUp, FaArrowDown, FaCloud } from 'react-icons/fa';
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import {
+  getAWSDailyCosts,
+  getMonthlyCostSummary,
+  getResourceOptimizationSuggestions,
+  getBudgetStatus,
+} from '../../api/services/costManagementService.ts';
+import { subMonths, format } from 'date-fns';
+import {
+  FaAws,
+  FaMicrosoft,
+  FaGoogle,
+  FaChartLine,
+  FaDollarSign,
+  FaExclamationTriangle,
+  FaCheckCircle,
+  FaInfoCircle,
+  FaArrowUp,
+  FaArrowDown,
+  FaCloud,
+} from 'react-icons/fa';
 
 const CostManagement = () => {
+  const navigate = useNavigate();
   const [awsDailyCosts, setAwsDailyCosts] = useState(null);
+  const [monthlySummary, setMonthlySummary] = useState(null);
   const [optimizationSuggestions, setOptimizationSuggestions] = useState([]);
   const [budgetStatuses, setBudgetStatuses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
-  const [selectedPeriod, setSelectedPeriod] = useState('30');
-  const [selectedMonth, setSelectedMonth] = useState('2025-09');
+  const [selectedMonth, setSelectedMonth] = useState(format(new Date(), 'yyyy-MM'));
+
+  const monthOptions = useMemo(() => {
+    const base = new Date();
+    return Array.from({ length: 6 }).map((_, idx) => {
+      const d = subMonths(base, idx);
+      return {
+        value: format(d, 'yyyy-MM'),
+        label: format(d, 'MMMM yyyy'),
+      };
+    });
+  }, []);
 
   useEffect(() => {
     const fetchCosts = async () => {
@@ -22,13 +52,16 @@ const CostManagement = () => {
         const startDate = new Date(parseInt(year), parseInt(month) - 1, 1);
         const endDate = new Date(parseInt(year), parseInt(month), 0); // Last day of the month
         
-        const dailyCostsData = await getAWSDailyCosts(startDate, endDate);
+        const [dailyCostsData, monthSummary, optimizationData, budgetData] = await Promise.all([
+          getAWSDailyCosts(startDate, endDate),
+          getMonthlyCostSummary(selectedMonth),
+          getResourceOptimizationSuggestions(),
+          getBudgetStatus(),
+        ]);
+
         setAwsDailyCosts(dailyCostsData);
-
-        const optimizationData = await getResourceOptimizationSuggestions();
+        setMonthlySummary(monthSummary);
         setOptimizationSuggestions(optimizationData);
-
-        const budgetData = await getBudgetStatus();
         setBudgetStatuses(budgetData);
 
       } catch (err) {
@@ -50,11 +83,31 @@ const CostManagement = () => {
     }).format(amount);
   };
 
-  const getTotalCost = () => {
+  const getAwsTotalCost = () => {
     if (!awsDailyCosts?.results_by_time) return 0;
     return awsDailyCosts.results_by_time.reduce((total, day) => {
       return total + parseFloat(day.total_cost?.amount || 0);
     }, 0);
+  };
+
+  const getProvider = (key) => monthlySummary?.providers?.[key] || null;
+
+  const getProviderAmount = (key) => {
+    const p = getProvider(key);
+    if (!p?.connected || !p?.total_cost?.amount) return null;
+    return parseFloat(p.total_cost.amount || 0);
+  };
+
+  const getCommonTotal = () => {
+    if (!monthlySummary?.total_cost?.amount) return 0;
+    return parseFloat(monthlySummary.total_cost.amount || 0);
+  };
+
+  const getCommonUnit = () => monthlySummary?.total_cost?.unit || 'USD';
+
+  const getSelectedMonthDays = () => {
+    const [year, month] = selectedMonth.split('-');
+    return new Date(parseInt(year), parseInt(month), 0).getDate();
   };
 
   const getCostTrend = () => {
@@ -119,8 +172,8 @@ const CostManagement = () => {
                 <div className="bg-white/20 backdrop-blur-sm rounded-xl p-4">
                   <div className="flex items-center space-x-4">
                     <div className="text-center">
-                      <p className="text-2xl font-bold">{formatCurrency(getTotalCost())}</p>
-                      <p className="text-sm text-blue-100">Total AWS Cost</p>
+                      <p className="text-2xl font-bold">{formatCurrency(getCommonTotal(), getCommonUnit())}</p>
+                      <p className="text-sm text-blue-100">Common Multi-Cloud Cost</p>
                         </div>
                     <div className="w-px h-12 bg-white/30"></div>
                     <div className="text-center">
@@ -141,12 +194,7 @@ const CostManagement = () => {
               <div className="flex items-center space-x-4">
                 <label className="text-lg font-semibold text-gray-700">Select Month:</label>
                 <div className="flex space-x-2">
-                  {[
-                    { value: '2025-09', label: 'September 2025' },
-                    { value: '2025-08', label: 'August 2025' },
-                    { value: '2025-07', label: 'July 2025' },
-                    { value: '2025-06', label: 'June 2025' }
-                  ].map((month) => (
+                  {monthOptions.map((month) => (
                     <button
                       key={month.value}
                       onClick={() => setSelectedMonth(month.value)}
@@ -163,9 +211,9 @@ const CostManagement = () => {
               </div>
               <div className="text-sm text-gray-500">
                 Showing costs for {selectedMonth}
-                {selectedMonth === '2025-09' && (
+                {selectedMonth === format(new Date(), 'yyyy-MM') && (
                   <span className="ml-2 text-orange-600 font-medium">
-                    (Current month - AWS Cost Explorer may have 24-48 hour delays)
+                    (Current month - provider billing systems may have reporting delays)
                   </span>
                 )}
               </div>
@@ -177,39 +225,67 @@ const CostManagement = () => {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           {/* AWS Costs */}
           <div className="bg-gradient-to-br from-orange-50 to-orange-100 rounded-xl shadow-lg border border-orange-200 p-6 hover:shadow-xl transition-all duration-300">
-            <div className="flex items-center justify-between mb-4">
-              <div className="flex items-center">
-                <div className="p-3 bg-orange-200 rounded-xl shadow-md">
-                  <FaAws className="h-8 w-8 text-orange-600" />
-                </div>
-                <div className="ml-4">
-                  <h3 className="text-xl font-bold text-orange-900">AWS</h3>
-                  <p className="text-sm text-orange-600 font-medium">Amazon Web Services</p>
-                </div>
-              </div>
-              <div className="text-right">
-                <p className="text-3xl font-bold text-orange-900">{formatCurrency(getTotalCost())}</p>
-                <p className="text-sm text-orange-600 font-medium">Total Cost</p>
-              </div>
-            </div>
-            {awsDailyCosts?.results_by_time && awsDailyCosts.results_by_time.length > 0 && (
-              <div className="bg-white/50 rounded-lg p-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-sm text-orange-700 font-medium">Trend</span>
-                  <div className="flex items-center">
-                    {getCostTrend() > 0 ? (
-                      <span className="text-red-600 flex items-center font-semibold">
-                        <FaArrowUp className="h-4 w-4 mr-1" />
-                        +{getCostTrend().toFixed(1)}%
-                      </span>
-                    ) : (
-                      <span className="text-green-600 flex items-center font-semibold">
-                        <FaArrowDown className="h-4 w-4 mr-1" />
-                        {Math.abs(getCostTrend()).toFixed(1)}%
-                      </span>
-                    )}
+              <div className="flex items-center justify-between mb-4">
+                <div className="flex items-center">
+                  <div className="p-3 bg-orange-200 rounded-xl shadow-md">
+                    <FaAws className="h-8 w-8 text-orange-600" />
+                  </div>
+                  <div className="ml-4">
+                    <h3 className="text-xl font-bold text-orange-900">AWS</h3>
+                    <p className="text-sm text-orange-600 font-medium">Amazon Web Services</p>
                   </div>
                 </div>
+                <div className="text-right">
+                  {getProvider('aws')?.connected ? (
+                    <>
+                      <p className="text-3xl font-bold text-orange-900">
+                        {formatCurrency(getProviderAmount('aws') ?? getAwsTotalCost())}
+                      </p>
+                      <p className="text-sm text-orange-600 font-medium">Total Cost</p>
+                    </>
+                  ) : (
+                    <>
+                      <p className="text-3xl font-bold text-orange-400">$0.00</p>
+                      <p className="text-sm text-orange-600 font-medium">Not Connected</p>
+                    </>
+                  )}
+                </div>
+              </div>
+            {getProvider('aws')?.connected ? (
+              awsDailyCosts?.results_by_time && awsDailyCosts.results_by_time.length > 0 && (
+                <div className="bg-white/50 rounded-lg p-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-sm text-orange-700 font-medium">Trend</span>
+                    <div className="flex items-center">
+                      {getCostTrend() > 0 ? (
+                        <span className="text-red-600 flex items-center font-semibold">
+                          <FaArrowUp className="h-4 w-4 mr-1" />
+                          +{getCostTrend().toFixed(1)}%
+                        </span>
+                      ) : (
+                        <span className="text-green-600 flex items-center font-semibold">
+                          <FaArrowDown className="h-4 w-4 mr-1" />
+                          {Math.abs(getCostTrend()).toFixed(1)}%
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              )
+            ) : (
+              <div className="bg-white/50 rounded-lg p-3 space-y-2">
+                <button
+                  type="button"
+                  onClick={() => navigate('/public-cloud/aws')}
+                  className="w-full text-sm text-orange-700 hover:text-orange-900 font-semibold bg-orange-100 hover:bg-orange-200 rounded-lg py-2 px-4 transition-colors duration-200"
+                >
+                  Connect AWS Account
+                </button>
+                {getProvider('aws')?.error && (
+                  <div className="text-xs text-orange-700">
+                    {String(getProvider('aws')?.error).slice(0, 160)}
+                  </div>
+                )}
               </div>
             )}
           </div>
@@ -227,14 +303,36 @@ const CostManagement = () => {
                 </div>
               </div>
               <div className="text-right">
-                <p className="text-3xl font-bold text-blue-400">$0.00</p>
-                <p className="text-sm text-blue-600 font-medium">Not Connected</p>
+                {getProvider('azure')?.connected ? (
+                  <>
+                    <p className="text-3xl font-bold text-blue-900">
+                      {formatCurrency(getProviderAmount('azure') || 0, getProvider('azure')?.total_cost?.unit || 'USD')}
+                    </p>
+                    <p className="text-sm text-blue-600 font-medium">Total Cost</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-3xl font-bold text-blue-400">$0.00</p>
+                    <p className="text-sm text-blue-600 font-medium">Not Connected</p>
+                  </>
+                )}
               </div>
             </div>
-            <div className="bg-white/50 rounded-lg p-3">
-              <button className="w-full text-sm text-blue-700 hover:text-blue-900 font-semibold bg-blue-100 hover:bg-blue-200 rounded-lg py-2 px-4 transition-colors duration-200">
-                Connect Azure Account
-              </button>
+            <div className="bg-white/50 rounded-lg p-3 space-y-2">
+              {!getProvider('azure')?.connected && (
+                <button
+                  type="button"
+                  onClick={() => navigate('/public-cloud/azure')}
+                  className="w-full text-sm text-blue-700 hover:text-blue-900 font-semibold bg-blue-100 hover:bg-blue-200 rounded-lg py-2 px-4 transition-colors duration-200"
+                >
+                  Connect Azure Account
+                </button>
+              )}
+              {getProvider('azure')?.error && (
+                <div className="text-xs text-blue-700">
+                  {String(getProvider('azure')?.error).slice(0, 160)}
+                </div>
+              )}
             </div>
           </div>
 
@@ -251,14 +349,36 @@ const CostManagement = () => {
                 </div>
               </div>
               <div className="text-right">
-                <p className="text-3xl font-bold text-green-400">$0.00</p>
-                <p className="text-sm text-green-600 font-medium">Not Connected</p>
+                {getProvider('gcp')?.connected ? (
+                  <>
+                    <p className="text-3xl font-bold text-green-900">
+                      {formatCurrency(getProviderAmount('gcp') || 0, getProvider('gcp')?.total_cost?.unit || 'USD')}
+                    </p>
+                    <p className="text-sm text-green-600 font-medium">Total Cost</p>
+                  </>
+                ) : (
+                  <>
+                    <p className="text-3xl font-bold text-green-400">$0.00</p>
+                    <p className="text-sm text-green-600 font-medium">Not Connected</p>
+                  </>
+                )}
               </div>
             </div>
-            <div className="bg-white/50 rounded-lg p-3">
-              <button className="w-full text-sm text-green-700 hover:text-green-900 font-semibold bg-green-100 hover:bg-green-200 rounded-lg py-2 px-4 transition-colors duration-200">
-                Connect GCP Account
-              </button>
+            <div className="bg-white/50 rounded-lg p-3 space-y-2">
+              {!getProvider('gcp')?.connected && (
+                <button
+                  type="button"
+                  onClick={() => navigate('/public-cloud/gcp')}
+                  className="w-full text-sm text-green-700 hover:text-green-900 font-semibold bg-green-100 hover:bg-green-200 rounded-lg py-2 px-4 transition-colors duration-200"
+                >
+                  Connect GCP Account
+                </button>
+              )}
+              {getProvider('gcp')?.error && (
+                <div className="text-xs text-green-700">
+                  {String(getProvider('gcp')?.error).slice(0, 160)}
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -272,10 +392,17 @@ const CostManagement = () => {
                 <h2 className="text-xl font-semibold text-gray-900">AWS Cost Summary</h2>
               </div>
               <div className="flex items-center space-x-2">
-                <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
-                  <FaCheckCircle className="h-3 w-3 mr-1" />
-                  Connected
-                </span>
+                {getProvider('aws')?.connected ? (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                    <FaCheckCircle className="h-3 w-3 mr-1" />
+                    Connected
+                  </span>
+                ) : (
+                  <span className="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                    <FaInfoCircle className="h-3 w-3 mr-1" />
+                    Not Connected
+                  </span>
+                )}
               </div>
             </div>
           </div>
@@ -291,11 +418,11 @@ const CostManagement = () => {
                     </div>
                     <div className="text-right">
                       <p className="text-sm font-medium text-orange-600">Total Cost</p>
-                      <p className="text-2xl font-bold text-orange-900">{formatCurrency(getTotalCost())}</p>
+                      <p className="text-2xl font-bold text-orange-900">{formatCurrency(getProviderAmount('aws') ?? getAwsTotalCost())}</p>
                     </div>
                   </div>
                   <div className="flex items-center text-sm">
-                    <span className="text-orange-600 font-medium">Period: {selectedPeriod} days</span>
+                    <span className="text-orange-600 font-medium">Period: {getSelectedMonthDays()} days</span>
                   </div>
                 </div>
 
@@ -308,7 +435,7 @@ const CostManagement = () => {
                     <div className="text-right">
                       <p className="text-sm font-medium text-blue-600">Daily Average</p>
                       <p className="text-2xl font-bold text-blue-900">
-                        {formatCurrency(getTotalCost() / parseInt(selectedPeriod))}
+                        {formatCurrency((getProviderAmount('aws') ?? getAwsTotalCost()) / getSelectedMonthDays())}
                       </p>
                     </div>
                   </div>
@@ -347,9 +474,9 @@ const CostManagement = () => {
                   <p className="text-gray-500 mb-4 max-w-md mx-auto">
                     Ensure your AWS credentials are configured and Cost Explorer has data for the selected period.
                   </p>
-                  {selectedMonth === '2025-09' && (
+                  {selectedMonth === format(new Date(), 'yyyy-MM') && (
                     <p className="text-orange-600 mb-6 text-sm max-w-md mx-auto">
-                      Note: AWS Cost Explorer may have 24-48 hour delays for current month data.
+                      Note: Provider billing systems may have delays for current month data.
                     </p>
                   )}
                   <button 

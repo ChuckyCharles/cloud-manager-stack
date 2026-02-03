@@ -36,4 +36,16 @@ export const getBudgetStatus = async () => {
         console.error('Error fetching budget status:', error);
         throw error;
     }
-}; 
+};
+
+export const getMonthlyCostSummary = async (month: string) => {
+    try {
+        const response = await apiClient.get('/cost-management/monthly-summary', {
+            params: { month },
+        });
+        return response.data;
+    } catch (error) {
+        console.error('Error fetching monthly cost summary:', error);
+        throw error;
+    }
+};
