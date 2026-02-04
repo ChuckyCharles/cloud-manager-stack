@@ -1,4 +1,4 @@
-from sqlalchemy import Boolean, Column, Integer, String, DateTime, Text, ForeignKey
+from sqlalchemy import Boolean, Column, Integer, String, DateTime, Text, ForeignKey, Index
 from sqlalchemy.sql import func
 from sqlalchemy.orm import relationship
 from app.core.database import Base
@@ -37,9 +37,13 @@ class User(Base):
 
 class VerificationCode(Base):
     __tablename__ = "verification_codes"
+    # Composite index for fast verification code lookups
+    __table_args__ = (
+        Index('ix_verification_codes_lookup', 'user_id', 'code_type', 'is_used', 'expires_at'),
+    )
 
     id = Column(Integer, primary_key=True, index=True)
-    user_id = Column(Integer, ForeignKey("users.id"), nullable=False)
+    user_id = Column(Integer, ForeignKey("users.id"), nullable=False, index=True)
     code = Column(String(6), nullable=False)
     code_type = Column(String, nullable=False)  # "email_verification", "login"
     expires_at = Column(DateTime(timezone=True), nullable=False)

@@ -363,18 +363,15 @@ def login_verify(
         )
         raise HTTPException(status_code=400, detail="Invalid or expired verification code")
 
-    # Mark code as used
+    # Mark code as used and update last_login in single transaction
     verification_code.is_used = True
-    db.commit()
+    user.last_login = datetime.utcnow()
+    db.commit()  # Single commit for both operations
 
-    # Create tokens
+    # Create tokens (no DB needed)
     tokens = create_tokens(user_id=user.id, username=user.username)
 
-    # Update last_login
-    user.last_login = datetime.utcnow()
-    db.add(user)
-    db.commit()
-
+    # Audit logging is now non-blocking (fire-and-forget)
     log_audit_event(
         db,
         user_id=user.id,
