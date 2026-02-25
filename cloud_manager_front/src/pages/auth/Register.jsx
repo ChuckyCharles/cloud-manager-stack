@@ -1,7 +1,7 @@
 import React, { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import authService from "../../api/services/authService";
-import authBackground from '../../assets/auth-background.png';
+import authBackground from '../../assets/imagey.png';
 
 const Register = () => {
     const navigate = useNavigate();

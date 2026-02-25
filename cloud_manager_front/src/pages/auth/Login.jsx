@@ -3,7 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '../../context/AuthContext';
 import authService from '../../api/services/authService';
 import apiClient from '../../api/client';
-import authBackground from '../../assets/auth-background.png';
+import authBackground from '../../assets/imagey.png';
 
 const Login = () => {
     const [usernameOrEmail, setUsernameOrEmail] = useState('');
