@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { 
+import {
     FaArrowUp, FaExclamationTriangle, FaCheckCircle, FaInfoCircle,
     FaAws, FaEllipsisH, FaCloud
 } from 'react-icons/fa';
@@ -16,20 +16,17 @@ import {
 
 // Card wrapper component with consistent styling
 const DashboardCard = ({ title, children, className = "", headerAction, isDarkMode }) => (
-    <div className={`rounded-xl p-5 transition-all duration-300 ${
-        isDarkMode 
-            ? 'bg-[#111d32] border border-[#1e3a5f]' 
+    <div className={`rounded-xl p-5 transition-all duration-300 ${isDarkMode
+            ? 'bg-[#111d32] border border-[#1e3a5f]'
             : 'bg-white border border-gray-200 shadow-lg'
-    } ${className}`}>
+        } ${className}`}>
         {title && (
             <div className="flex items-center justify-between mb-4">
-                <h3 className={`text-sm font-semibold uppercase tracking-wide ${
-                    isDarkMode ? 'text-gray-400' : 'text-gray-600'
-                }`}>{title}</h3>
+                <h3 className={`text-sm font-semibold uppercase tracking-wide ${isDarkMode ? 'text-gray-400' : 'text-gray-600'
+                    }`}>{title}</h3>
                 {headerAction || (
-                    <button className={`p-1 rounded hover:bg-opacity-20 ${
-                        isDarkMode ? 'text-gray-500 hover:bg-gray-700' : 'text-gray-400 hover:bg-gray-100'
-                    }`}>
+                    <button className={`p-1 rounded hover:bg-opacity-20 ${isDarkMode ? 'text-gray-500 hover:bg-gray-700' : 'text-gray-400 hover:bg-gray-100'
+                        }`}>
                         <FaEllipsisH />
                     </button>
                 )}
@@ -69,14 +66,14 @@ const TotalCloudSpend = ({ isDarkMode }) => {
                     <AreaChart data={spendData}>
                         <defs>
                             <linearGradient id="spendGradient" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="#22d3ee" stopOpacity={0.3}/>
-                                <stop offset="95%" stopColor="#22d3ee" stopOpacity={0}/>
+                                <stop offset="5%" stopColor="#22d3ee" stopOpacity={0.3} />
+                                <stop offset="95%" stopColor="#22d3ee" stopOpacity={0} />
                             </linearGradient>
                         </defs>
-                        <Area 
-                            type="monotone" 
-                            dataKey="value" 
-                            stroke="#22d3ee" 
+                        <Area
+                            type="monotone"
+                            dataKey="value"
+                            stroke="#22d3ee"
                             fill="url(#spendGradient)"
                             strokeWidth={2}
                         />
@@ -127,8 +124,8 @@ const UsageTrends = ({ isDarkMode }) => {
                             <CartesianGrid strokeDasharray="3 3" stroke={isDarkMode ? '#1e3a5f' : '#e5e7eb'} />
                             <XAxis dataKey="name" stroke={isDarkMode ? '#64748b' : '#9ca3af'} fontSize={10} />
                             <YAxis stroke={isDarkMode ? '#64748b' : '#9ca3af'} fontSize={10} />
-                            <Tooltip 
-                                contentStyle={{ 
+                            <Tooltip
+                                contentStyle={{
                                     backgroundColor: isDarkMode ? '#111d32' : '#fff',
                                     border: `1px solid ${isDarkMode ? '#1e3a5f' : '#e5e7eb'}`,
                                     borderRadius: '8px'
@@ -196,9 +193,8 @@ const AlertsOverview = ({ isDarkMode }) => {
                 </div>
                 <div className="flex-1 space-y-2">
                     {alerts.map((alert, index) => (
-                        <div key={index} className={`flex items-center gap-2 p-2 rounded-lg ${
-                            isDarkMode ? 'bg-[#1a2942]' : 'bg-gray-50'
-                        }`}>
+                        <div key={index} className={`flex items-center gap-2 p-2 rounded-lg ${isDarkMode ? 'bg-[#1a2942]' : 'bg-gray-50'
+                            }`}>
                             <alert.icon className={`${alert.color}`} />
                             <div>
                                 <p className={`text-xs font-medium ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{alert.title}</p>
@@ -308,16 +304,16 @@ const BudgetTracking = ({ isDarkMode }) => {
                     <AreaChart data={budgetData}>
                         <defs>
                             <linearGradient id="forecastGradient" x1="0" y1="0" x2="0" y2="1">
-                                <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3}/>
-                                <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
+                                <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.3} />
+                                <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
                             </linearGradient>
                         </defs>
                         <XAxis dataKey="month" stroke={isDarkMode ? '#64748b' : '#9ca3af'} fontSize={10} />
                         <YAxis hide />
-                        <Area 
-                            type="monotone" 
-                            dataKey="forecast" 
-                            stroke="#3b82f6" 
+                        <Area
+                            type="monotone"
+                            dataKey="forecast"
+                            stroke="#3b82f6"
                             fill="url(#forecastGradient)"
                             strokeWidth={2}
                         />
@@ -340,20 +336,17 @@ const OptimizationRecommendations = ({ isDarkMode }) => {
         <DashboardCard title="Optimization Recommendations" isDarkMode={isDarkMode}>
             <div className="space-y-3">
                 {recommendations.map((rec, index) => (
-                    <div key={index} className={`flex items-center justify-between p-3 rounded-lg ${
-                        isDarkMode ? 'bg-[#1a2942]' : 'bg-gray-50'
-                    }`}>
+                    <div key={index} className={`flex items-center justify-between p-3 rounded-lg ${isDarkMode ? 'bg-[#1a2942]' : 'bg-gray-50'
+                        }`}>
                         <div>
                             <p className={`text-sm ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>{rec.title}</p>
                             <p className="text-xs text-green-500">Save {rec.savings}</p>
                         </div>
                         <div className="flex gap-2">
-                            <button className={`px-3 py-1 text-xs rounded ${
-                                isDarkMode ? 'bg-[#0a1628] text-gray-400 hover:bg-[#111d32]' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
-                            }`}>VIEW</button>
-                            <button className={`px-3 py-1 text-xs rounded ${
-                                isDarkMode ? 'bg-cyan-600 text-white hover:bg-cyan-700' : 'bg-blue-600 text-white hover:bg-blue-700'
-                            }`}>APPLY</button>
+                            <button className={`px-3 py-1 text-xs rounded ${isDarkMode ? 'bg-[#0a1628] text-gray-400 hover:bg-[#111d32]' : 'bg-gray-200 text-gray-600 hover:bg-gray-300'
+                                }`}>VIEW</button>
+                            <button className={`px-3 py-1 text-xs rounded ${isDarkMode ? 'bg-cyan-600 text-white hover:bg-cyan-700' : 'bg-blue-600 text-white hover:bg-blue-700'
+                                }`}>APPLY</button>
                         </div>
                     </div>
                 ))}
@@ -398,9 +391,8 @@ const ResourceInventory = ({ isDarkMode, activeTab }) => {
             <div className="flex items-center justify-between p-3 border-b border-opacity-20 border-gray-500">
                 <div className="flex items-center gap-2">
                     <span className={`text-sm font-medium ${isDarkMode ? 'text-white' : 'text-gray-900'}`}>RESOURCE INVENTORY</span>
-                    <select className={`text-xs px-2 py-1 rounded ${
-                        isDarkMode ? 'bg-[#111d32] text-gray-400 border-[#1e3a5f]' : 'bg-white text-gray-600 border-gray-200'
-                    } border`}>
+                    <select className={`text-xs px-2 py-1 rounded ${isDarkMode ? 'bg-[#111d32] text-gray-400 border-[#1e3a5f]' : 'bg-white text-gray-600 border-gray-200'
+                        } border`}>
                         <option>HEALTH ▼</option>
                     </select>
                 </div>
@@ -460,9 +452,8 @@ const HealthStatus = ({ isDarkMode }) => {
                 <div className="absolute inset-0 flex items-center justify-center">
                     <div className="grid grid-cols-6 gap-1 opacity-30">
                         {[...Array(24)].map((_, i) => (
-                            <div key={i} className={`w-4 h-2 rounded-sm ${
-                                Math.random() > 0.5 ? (isDarkMode ? 'bg-cyan-500' : 'bg-blue-400') : 'bg-transparent'
-                            }`}></div>
+                            <div key={i} className={`w-4 h-2 rounded-sm ${Math.random() > 0.5 ? (isDarkMode ? 'bg-cyan-500' : 'bg-blue-400') : 'bg-transparent'
+                                }`}></div>
                         ))}
                     </div>
                 </div>
@@ -480,9 +471,9 @@ const HealthStatus = ({ isDarkMode }) => {
                         <YAxis hide />
                         <Bar dataKey="value" radius={[4, 4, 0, 0]}>
                             {healthData.map((entry, index) => (
-                                <Cell 
-                                    key={`cell-${index}`} 
-                                    fill={index === 0 ? '#22d3ee' : index === 1 ? '#a855f7' : index === 2 ? '#3b82f6' : '#9333ea'} 
+                                <Cell
+                                    key={`cell-${index}`}
+                                    fill={index === 0 ? '#22d3ee' : index === 1 ? '#a855f7' : index === 2 ? '#3b82f6' : '#9333ea'}
                                 />
                             ))}
                         </Bar>
@@ -496,22 +487,21 @@ const HealthStatus = ({ isDarkMode }) => {
 // Cloud Management Tabs
 const CloudManagementTabs = ({ activeTab, setActiveTab, isDarkMode }) => {
     const tabs = ['AWS', 'AZURE', 'GCP', 'PRIVATE CLOUD'];
-    
+
     return (
         <div className={`flex border-b ${isDarkMode ? 'border-[#1e3a5f]' : 'border-gray-200'}`}>
             {tabs.map((tab) => (
                 <button
                     key={tab}
                     onClick={() => setActiveTab(tab)}
-                    className={`px-6 py-3 text-sm font-medium transition-all duration-200 ${
-                        activeTab === tab
-                            ? isDarkMode 
-                                ? 'text-cyan-400 border-b-2 border-cyan-400 bg-[#1a2942]' 
+                    className={`px-6 py-3 text-sm font-medium transition-all duration-200 ${activeTab === tab
+                            ? isDarkMode
+                                ? 'text-cyan-400 border-b-2 border-cyan-400 bg-[#1a2942]'
                                 : 'text-blue-600 border-b-2 border-blue-600 bg-blue-50'
                             : isDarkMode
                                 ? 'text-gray-400 hover:text-gray-300 hover:bg-[#1a2942]/50'
                                 : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
-                    }`}
+                        }`}
                 >
                     {tab}
                 </button>
@@ -559,44 +549,28 @@ const Dashboard = () => {
                 <AlertsOverview isDarkMode={isDarkMode} />
             </div>
 
-            {/* Middle Row - Cost Monitoring & FinOps */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
-                {/* Left Column - Spend by Provider & Budget */}
+            {/* Middle Row - Cost Monitoring & FinOps (Stacked Vertically) */}
+            <div className="flex flex-col gap-6 mb-6">
+                {/* Top Section - Spend by Provider & Budget */}
                 <DashboardCard title="Cost Monitoring & FinOps" isDarkMode={isDarkMode}>
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <SpendByCloudProvider isDarkMode={isDarkMode} />
                         <BudgetTracking isDarkMode={isDarkMode} />
                     </div>
-                    <div className="mt-4">
-                        <DashboardCard title="Budget Tracking" isDarkMode={isDarkMode}>
-                            <div className="flex items-center justify-between mb-2">
-                                <div>
-                                    <p className={`text-xs ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>CURRENT MONTH</p>
-                                    <div className="flex items-center gap-2 mt-1">
-                                        <div className={`h-2 w-24 rounded-full ${isDarkMode ? 'bg-[#1a2942]' : 'bg-gray-200'}`}>
-                                            <div className="h-2 w-16 rounded-full bg-yellow-500"></div>
-                                        </div>
-                                        <span className="text-xs text-red-500 font-medium">● OVERSPEND</span>
-                                    </div>
-                                </div>
-                            </div>
-                            <p className={`text-xs ${isDarkMode ? 'text-gray-400' : 'text-gray-500'}`}>Current $$ 10.00</p>
-                        </DashboardCard>
-                    </div>
                 </DashboardCard>
 
-                {/* Right Column - Optimization Recommendations */}
-                <div className="space-y-4">
+                {/* Bottom Section - Optimization Recommendations */}
+                <div className="w-full">
                     <OptimizationRecommendations isDarkMode={isDarkMode} />
                 </div>
             </div>
 
             {/* Bottom Row - Public & Private Cloud Management */}
             <DashboardCard title="Public & Private Cloud Management" isDarkMode={isDarkMode}>
-                <CloudManagementTabs 
-                    activeTab={activeCloudTab} 
-                    setActiveTab={setActiveCloudTab} 
-                    isDarkMode={isDarkMode} 
+                <CloudManagementTabs
+                    activeTab={activeCloudTab}
+                    setActiveTab={setActiveCloudTab}
+                    isDarkMode={isDarkMode}
                 />
                 <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-4">
                     <ResourceInventory isDarkMode={isDarkMode} activeTab={activeCloudTab} />

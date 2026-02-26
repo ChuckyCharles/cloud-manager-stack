@@ -12,7 +12,7 @@ const SubMenuItem = ({ onClick, icon, children, active = false, isDarkMode }) =>
         type="button"
         onClick={onClick}
         className={`w-full flex items-center gap-3 p-2 rounded-md text-sm transition-all duration-200
-            ${active 
+            ${active
                 ? isDarkMode ? 'bg-cyan-600 text-white' : 'bg-green-600 text-white'
                 : isDarkMode ? 'text-gray-400 hover:text-white hover:bg-cyan-700/50' : 'text-gray-400 hover:text-white hover:bg-green-700'
             }
@@ -38,7 +38,7 @@ const Sidebar = ({ isCollapsed, isSidebarOpen, closeSidebar }) => {
             <button
                 type="button"
                 className={`w-full flex items-center gap-3 text-left cursor-pointer p-3 rounded-lg transition-all duration-200
-                    ${active 
+                    ${active
                         ? isDarkMode ? 'bg-cyan-700/50 text-white shadow-md' : 'bg-green-700 text-white shadow-md'
                         : isDarkMode ? 'text-gray-300 hover:text-white hover:bg-cyan-800/30' : 'text-gray-300 hover:text-white hover:bg-green-800'
                     }
@@ -65,9 +65,8 @@ const Sidebar = ({ isCollapsed, isSidebarOpen, closeSidebar }) => {
                 )}
             </button>
             {(!isCollapsed || isSidebarOpen) && dropdown && (
-                <div className={`ml-6 mt-1 space-y-1 transition-all duration-200 overflow-hidden ${
-                    isOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
-                }`}>
+                <div className={`ml-6 mt-1 space-y-1 transition-all duration-200 overflow-hidden ${isOpen ? 'max-h-96 opacity-100' : 'max-h-0 opacity-0'
+                    }`}>
                     {children}
                 </div>
             )}
@@ -86,9 +85,9 @@ const Sidebar = ({ isCollapsed, isSidebarOpen, closeSidebar }) => {
             ${isCollapsed && !isSidebarOpen ? "w-[6rem]" : "w-64"}
             ${isSidebarOpen ? "translate-x-0" : "-translate-x-full"}
             md:relative md:translate-x-0 md:block overflow-hidden flex flex-col`}>
-            
+
             {/* Logo Section */}
-            <div className={`p-5 border-b ${borderColor} sticky top-0 ${sidebarBg} z-10`}>
+            <div className={`flex-shrink-0 p-5 border-b ${borderColor} sticky top-0 ${sidebarBg} z-10`}>
                 <div className={`flex items-center gap-3 ${isCollapsed ? "justify-center" : ""}`}>
                     <div className="w-auto h-8 flex items-center">
                         {isCollapsed ? (
@@ -113,7 +112,7 @@ const Sidebar = ({ isCollapsed, isSidebarOpen, closeSidebar }) => {
             </div>
 
             {/* Navigation - Scrollable area */}
-            <div className="overflow-y-auto cursor-pointer sidebar-scroll flex-1 p-5 pr-3">
+            <div className="overflow-y-auto min-h-0 cursor-pointer sidebar-scroll flex-1 p-5 pr-3">
                 <nav className="space-y-4">
                     <NavItem
                         onClick={() => { navigate("/dashboard"); closeSidebar(); }}
@@ -273,7 +272,7 @@ const Sidebar = ({ isCollapsed, isSidebarOpen, closeSidebar }) => {
             </div>
 
             {/* Bottom Section - Help & Theme Toggle */}
-            <div className={`p-4 border-t ${borderColor} ${sidebarBg}`}>
+            <div className={`flex-shrink-0 p-4 border-t ${borderColor} ${sidebarBg}`}>
                 {/* Help & Support */}
                 {(!isCollapsed || isSidebarOpen) && (
                     <button
@@ -293,8 +292,8 @@ const Sidebar = ({ isCollapsed, isSidebarOpen, closeSidebar }) => {
                     type="button"
                     onClick={toggleTheme}
                     className={`w-full flex items-center gap-3 p-3 rounded-lg transition-all duration-200
-                        ${isDarkMode 
-                            ? 'bg-cyan-900/30 text-cyan-400 hover:bg-cyan-800/50 border border-cyan-700/50' 
+                        ${isDarkMode
+                            ? 'bg-cyan-900/30 text-cyan-400 hover:bg-cyan-800/50 border border-cyan-700/50'
                             : 'bg-green-800/50 text-green-200 hover:bg-green-700 border border-green-600/50'
                         }
                         ${isCollapsed && !isSidebarOpen ? 'justify-center' : ''}
