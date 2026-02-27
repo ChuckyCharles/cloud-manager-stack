@@ -1,5 +1,5 @@
 from datetime import datetime, timedelta
-from typing import Optional, Union
+from typing import Optional, Union, List
 from fastapi import Depends, HTTPException, status
 from fastapi.security import OAuth2PasswordBearer
 from jose import JWTError, jwt
@@ -96,3 +96,18 @@ async def get_current_superuser(current_user: User = Depends(get_current_user)) 
             detail="Not enough permissions"
         )
     return current_user
+
+
+def require_roles(allowed_roles: List[str]):
+    """FastAPI dependency factory to enforce RBAC based on User.role.name."""
+
+    def _dependency(current_user: User = Depends(get_current_active_user)) -> User:
+        role_name = getattr(current_user, "role_name", None)
+        if role_name not in allowed_roles:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Not enough permissions",
+            )
+        return current_user
+
+    return _dependency

@@ -10,7 +10,7 @@ from app.core.config import settings
 from app.core.security import verify_password, get_password_hash, get_current_active_user
 from app.core.email_service import email_service, generate_verification_code
 from app.core.audit_logger import log_audit_event
-from app.models.user import User, VerificationCode
+from app.models.user import User, VerificationCode, Role
 from app.schemas.auth import (
     UserRegister, UserLogin, LoginVerifyRequest, UserResponse,
     Token, TokenRefresh, TokenData, VerifyEmailRequest, SendVerificationCodeRequest
@@ -19,15 +19,27 @@ from app.schemas.auth import (
 router = APIRouter()
 
 
-def create_tokens(*, user_id: int, username: str) -> Token:
+def create_tokens(*, user_id: int, username: str, role_name: str | None) -> Token:
     access_expires = timedelta(minutes=settings.ACCESS_TOKEN_EXPIRE_MINUTES)
     refresh_expires = timedelta(minutes=settings.REFRESH_TOKEN_EXPIRE_MINUTES)
 
     now = datetime.utcnow()
-    access_payload = {"sub": str(user_id), "username": username, "type": "access", "iat": now}
+    access_payload = {
+        "sub": str(user_id),
+        "username": username,
+        "role": role_name,
+        "type": "access",
+        "iat": now,
+    }
     access_payload["exp"] = now + access_expires
 
-    refresh_payload = {"sub": str(user_id), "username": username, "type": "refresh", "iat": now}
+    refresh_payload = {
+        "sub": str(user_id),
+        "username": username,
+        "role": role_name,
+        "type": "refresh",
+        "iat": now,
+    }
     refresh_payload["exp"] = now + refresh_expires
 
     access_token = jwt.encode(access_payload, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
@@ -53,6 +65,17 @@ def register(
         else:
             raise HTTPException(status_code=400, detail="Username already taken")
 
+    # Look up default role for new users
+    default_role = db.query(Role).filter(Role.name == "cloud_engineer").first()
+    if default_role is None:
+        # Fallback: create the role if it doesn't exist (defensive in case migration didn't run)
+        default_role = Role(
+            name="cloud_engineer",
+            description="Cloud engineer with infrastructure access but limited security/administration features.",
+        )
+        db.add(default_role)
+        db.flush()
+
     # Generate verification code before creating user
     code = generate_verification_code()
     expires_at = datetime.utcnow() + timedelta(minutes=10)
@@ -67,6 +90,7 @@ def register(
         job_title=user_in.job_title,
         is_active=True,
         is_verified=False,
+        role_id=default_role.id,
     )
     db.add(user)
     db.flush()  # Get user.id without committing
@@ -368,8 +392,8 @@ def login_verify(
     user.last_login = datetime.utcnow()
     db.commit()  # Single commit for both operations
 
-    # Create tokens (no DB needed)
-    tokens = create_tokens(user_id=user.id, username=user.username)
+    # Create tokens (no extra DB query needed; role is already loaded via relationship)
+    tokens = create_tokens(user_id=user.id, username=user.username, role_name=user.role.name if hasattr(user, "role") and user.role else None)
 
     # Audit logging is now non-blocking (fire-and-forget)
     log_audit_event(
@@ -395,6 +419,7 @@ def refresh_token(body: TokenRefresh, db: Session = Depends(get_db)) -> Any:
             raise HTTPException(status_code=401, detail="Invalid token type")
         user_id = int(payload.get("sub"))
         username = payload.get("username")
+        role_name = payload.get("role")
     except JWTError:
         raise HTTPException(status_code=401, detail="Invalid refresh token")
 
@@ -402,7 +427,12 @@ def refresh_token(body: TokenRefresh, db: Session = Depends(get_db)) -> Any:
     if not user or not user.is_active:
         raise HTTPException(status_code=401, detail="Inactive user")
 
-    return create_tokens(user_id=user.id, username=user.username)
+    # Use the persisted role to refresh tokens (ignoring any stale JWT role claim)
+    return create_tokens(
+        user_id=user.id,
+        username=user.username,
+        role_name=user.role.name if hasattr(user, "role") and user.role else role_name,
+    )
 
 
 @router.get("/me", response_model=UserResponse)

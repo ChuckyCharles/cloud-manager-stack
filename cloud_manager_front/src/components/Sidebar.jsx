@@ -5,6 +5,7 @@ import { SiKubernetes, SiGooglecloud } from "react-icons/si";
 import { VscAzure } from "react-icons/vsc";
 import { useNavigate } from "react-router-dom";
 import { useTheme } from "../context/ThemeContext";
+import { useAuth } from "../context/AuthContext";
 
 // Sub Menu Item Component
 const SubMenuItem = ({ onClick, icon, children, active = false, isDarkMode }) => (
@@ -28,6 +29,7 @@ const SubMenuItem = ({ onClick, icon, children, active = false, isDarkMode }) =>
 const Sidebar = ({ isCollapsed, isSidebarOpen, closeSidebar }) => {
     const [openMenus, setOpenMenus] = useState({});
     const { isDarkMode, toggleTheme, colors } = useTheme();
+    const { hasRole } = useAuth();
 
     const toggleMenu = (menu) => {
         setOpenMenus((prev) => ({ ...prev, [menu]: !prev[menu] }));
@@ -214,43 +216,47 @@ const Sidebar = ({ isCollapsed, isSidebarOpen, closeSidebar }) => {
                         label="AI Assistant"
                     />
 
-                    {/* Security */}
-                    <div className="mt-6 mb-2">
-                        <p className={`text-xs font-bold ${sectionLabelColor} uppercase`}>Security & Compliance</p>
-                    </div>
+                    {/* Security - visible to admins only */}
+                    {hasRole("admin") && (
+                        <>
+                            <div className="mt-6 mb-2">
+                                <p className={`text-xs font-bold ${sectionLabelColor} uppercase`}>Security & Compliance</p>
+                            </div>
 
-                    <NavItem
-                        icon={<FaUserLock />}
-                        label="Access Control"
-                        dropdown
-                        isOpen={openMenus.iam}
-                        onClick={() => toggleMenu("iam")}
-                    >
-                        <SubMenuItem onClick={() => { navigate("/iam/users"); closeSidebar(); }} icon="👥" isDarkMode={isDarkMode}>
-                            Users & Groups
-                        </SubMenuItem>
-                        <SubMenuItem onClick={() => { navigate("/iam/roles"); closeSidebar(); }} icon="🎭" isDarkMode={isDarkMode}>
-                            Roles
-                        </SubMenuItem>
-                        <SubMenuItem onClick={() => { navigate("/iam/policies"); closeSidebar(); }} icon="📃" isDarkMode={isDarkMode}>
-                            Policies
-                        </SubMenuItem>
-                    </NavItem>
+                            <NavItem
+                                icon={<FaUserLock />}
+                                label="Access Control"
+                                dropdown
+                                isOpen={openMenus.iam}
+                                onClick={() => toggleMenu("iam")}
+                            >
+                                <SubMenuItem onClick={() => { navigate("/iam/users"); closeSidebar(); }} icon="👥" isDarkMode={isDarkMode}>
+                                    Users & Groups
+                                </SubMenuItem>
+                                <SubMenuItem onClick={() => { navigate("/iam/roles"); closeSidebar(); }} icon="🎭" isDarkMode={isDarkMode}>
+                                    Roles
+                                </SubMenuItem>
+                                <SubMenuItem onClick={() => { navigate("/iam/policies"); closeSidebar(); }} icon="📃" isDarkMode={isDarkMode}>
+                                    Policies
+                                </SubMenuItem>
+                            </NavItem>
 
-                    <NavItem
-                        icon={<FaShieldAlt />}
-                        label="Security"
-                        dropdown
-                        isOpen={openMenus.security}
-                        onClick={() => toggleMenu("security")}
-                    >
-                        <SubMenuItem onClick={() => { navigate("/security/compliance"); closeSidebar(); }} icon="✅" isDarkMode={isDarkMode}>
-                            Compliance
-                        </SubMenuItem>
-                        <SubMenuItem onClick={() => { navigate("/security/audit-logs"); closeSidebar(); }} icon="📈" isDarkMode={isDarkMode}>
-                            Audit Logs
-                        </SubMenuItem>
-                    </NavItem>
+                            <NavItem
+                                icon={<FaShieldAlt />}
+                                label="Security"
+                                dropdown
+                                isOpen={openMenus.security}
+                                onClick={() => toggleMenu("security")}
+                            >
+                                <SubMenuItem onClick={() => { navigate("/security/compliance"); closeSidebar(); }} icon="✅" isDarkMode={isDarkMode}>
+                                    Compliance
+                                </SubMenuItem>
+                                <SubMenuItem onClick={() => { navigate("/security/audit-logs"); closeSidebar(); }} icon="📈" isDarkMode={isDarkMode}>
+                                    Audit Logs
+                                </SubMenuItem>
+                            </NavItem>
+                        </>
+                    )}
 
                     {/* User Section */}
                     <div className="mt-6 mb-2">

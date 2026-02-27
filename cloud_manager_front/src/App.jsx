@@ -80,12 +80,47 @@ function App() {
             <Route path="/monitoring" element={<Monitoring />} />
             <Route path="/ai-assistant" element={<AIAssistant />} />
 
-            {/* Security Routes */}
-            <Route path="/iam/users" element={<IAMUsers />} />
-            <Route path="/iam/roles" element={<IAMRoles />} />
-            <Route path="/iam/policies" element={<IAMPolicies />} />
-            <Route path="/security/compliance" element={<SecurityCompliance />} />
-            <Route path="/security/audit-logs" element={<SecurityAuditLogs />} />
+            {/* Security Routes - admin only */}
+            <Route
+              path="/iam/users"
+              element={
+                <ProtectedRoute roles={['admin']}>
+                  <IAMUsers />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/iam/roles"
+              element={
+                <ProtectedRoute roles={['admin']}>
+                  <IAMRoles />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/iam/policies"
+              element={
+                <ProtectedRoute roles={['admin']}>
+                  <IAMPolicies />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/security/compliance"
+              element={
+                <ProtectedRoute roles={['admin']}>
+                  <SecurityCompliance />
+                </ProtectedRoute>
+              }
+            />
+            <Route
+              path="/security/audit-logs"
+              element={
+                <ProtectedRoute roles={['admin']}>
+                  <SecurityAuditLogs />
+                </ProtectedRoute>
+              }
+            />
 
             {/* User Routes */}
             <Route path="/profile" element={<Profile />} />

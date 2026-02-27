@@ -87,6 +87,16 @@ export const AuthProvider = ({ children }) => {
     localStorage.setItem(USER_KEY, JSON.stringify(userData));
   };
 
+  const hasRole = (role) => {
+    if (!user || !user.role_name) return false;
+    return user.role_name === role;
+  };
+
+  const hasAnyRole = (roles) => {
+    if (!user || !user.role_name || !Array.isArray(roles)) return false;
+    return roles.includes(user.role_name);
+  };
+
   const value = {
     user,
     loading,
@@ -94,6 +104,8 @@ export const AuthProvider = ({ children }) => {
     login,
     logout,
     updateUser,
+    hasRole,
+    hasAnyRole,
   };
 
   return (

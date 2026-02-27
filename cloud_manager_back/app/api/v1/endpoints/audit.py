@@ -9,7 +9,7 @@ from jose import JWTError, jwt
 
 from app.core.config import settings
 from app.core.database import get_db
-from app.core.security import get_current_active_user
+from app.core.security import require_roles
 from app.core.audit_logger import log_audit_event
 from app.core.audit_realtime import audit_realtime
 from app.models.user import AuditLog, User
@@ -35,7 +35,7 @@ def list_audit_logs(
     offset: int = Query(default=0, ge=0),
     action_prefix: Optional[str] = Query(default=None, description="Filter by action prefix, e.g. LOGIN or API"),
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_active_user),
+    current_user: User = Depends(require_roles(["admin"])),
 ) -> AuditLogListResponse:
     base_query = db.query(AuditLog, User.username).outerjoin(User, User.id == AuditLog.user_id)
 
@@ -80,7 +80,7 @@ def list_audit_logs(
 def log_user_activity(
     body: AuditActivityIn,
     db: Session = Depends(get_db),
-    current_user: User = Depends(get_current_active_user),
+    current_user: User = Depends(require_roles(["admin"])),
 ) -> dict:
     log_audit_event(
         db,

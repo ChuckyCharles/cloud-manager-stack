@@ -49,6 +49,7 @@ class UserResponse(BaseModel):
     full_name: str
     is_active: bool
     is_superuser: bool
+    role_name: Optional[str] = None
     company: Optional[str] = None
     job_title: Optional[str] = None
     phone: Optional[str] = None

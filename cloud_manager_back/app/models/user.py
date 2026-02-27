@@ -4,6 +4,16 @@ from sqlalchemy.orm import relationship
 from app.core.database import Base
 
 
+class Role(Base):
+    __tablename__ = "roles"
+
+    id = Column(Integer, primary_key=True, index=True)
+    name = Column(String, unique=True, nullable=False, index=True)
+    description = Column(String, nullable=True)
+
+    users = relationship("User", back_populates="role")
+
+
 class User(Base):
     __tablename__ = "users"
 
@@ -14,6 +24,8 @@ class User(Base):
     hashed_password = Column(String, nullable=False)
     is_active = Column(Boolean, default=True)
     is_superuser = Column(Boolean, default=False)
+    role_id = Column(Integer, ForeignKey("roles.id"), nullable=True, index=True)
+    role = relationship("Role", back_populates="users")
     
     # Profile information
     company = Column(String, nullable=True)
@@ -33,6 +45,10 @@ class User(Base):
     # Password reset
     reset_token = Column(String, nullable=True)
     reset_token_expires = Column(DateTime(timezone=True), nullable=True)
+
+    @property
+    def role_name(self) -> str | None:
+        return self.role.name if self.role else None
 
 
 class VerificationCode(Base):
