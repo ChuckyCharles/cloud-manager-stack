@@ -12,8 +12,16 @@ from app.core.email_service import email_service, generate_verification_code
 from app.core.audit_logger import log_audit_event
 from app.models.user import User, VerificationCode, Role
 from app.schemas.auth import (
-    UserRegister, UserLogin, LoginVerifyRequest, UserResponse,
-    Token, TokenRefresh, TokenData, VerifyEmailRequest, SendVerificationCodeRequest
+    UserRegister,
+    UserLogin,
+    LoginVerifyRequest,
+    UserResponse,
+    Token,
+    TokenRefresh,
+    TokenData,
+    VerifyEmailRequest,
+    SendVerificationCodeRequest,
+    TokenWithUser,
 )
 
 router = APIRouter()
@@ -313,7 +321,7 @@ def login(
     }
 
 
-@router.post("/login/verify", response_model=Token)
+@router.post("/login/verify", response_model=TokenWithUser)
 def login_verify(
     request: Request,
     body: LoginVerifyRequest,
@@ -393,7 +401,11 @@ def login_verify(
     db.commit()  # Single commit for both operations
 
     # Create tokens (no extra DB query needed; role is already loaded via relationship)
-    tokens = create_tokens(user_id=user.id, username=user.username, role_name=user.role.name if hasattr(user, "role") and user.role else None)
+    tokens = create_tokens(
+        user_id=user.id,
+        username=user.username,
+        role_name=user.role.name if hasattr(user, "role") and user.role else None,
+    )
 
     # Audit logging is now non-blocking (fire-and-forget)
     log_audit_event(
@@ -408,7 +420,15 @@ def login_verify(
         success=True,
     )
 
-    return tokens
+    # Include basic user info so the frontend can avoid an immediate /auth/me call
+    user_response = UserResponse.from_orm(user)
+    return TokenWithUser(
+        access_token=tokens.access_token,
+        refresh_token=tokens.refresh_token,
+        token_type=tokens.token_type,
+        expires_in=tokens.expires_in,
+        user=user_response,
+    )
 
 
 @router.post("/token/refresh", response_model=Token)

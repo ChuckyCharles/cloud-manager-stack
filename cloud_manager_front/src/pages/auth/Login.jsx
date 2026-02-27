@@ -47,21 +47,21 @@ const Login = () => {
                     return;
                 }
 
-                const tokens = await authService.verifyLogin({
+                const result = await authService.verifyLogin({
                     username_or_email: loginEmail || usernameOrEmail,
                     verification_code: code,
                 });
 
-                // IMPORTANT: attach token before calling /auth/me
-                localStorage.setItem('access_token', tokens.access_token);
-                localStorage.setItem('refresh_token', tokens.refresh_token);
-                apiClient.defaults.headers.common['Authorization'] = `Bearer ${tokens.access_token}`;
+                // Attach tokens immediately
+                localStorage.setItem('access_token', result.access_token);
+                localStorage.setItem('refresh_token', result.refresh_token);
+                apiClient.defaults.headers.common['Authorization'] = `Bearer ${result.access_token}`;
 
-                // Get user info (now authenticated)
-                const userData = await authService.getCurrentUser();
-                
+                // Use user info from login/verify response when available to avoid extra round-trip
+                const userData = result.user ?? null;
+
                 // Store tokens and user in context
-                await login(tokens, userData);
+                await login(result, userData);
                 
                 const from = location.state?.from?.pathname || "/dashboard";
                 navigate(from, { replace: true });

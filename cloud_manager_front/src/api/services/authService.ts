@@ -22,6 +22,20 @@ export interface TokenResponse {
   expires_in: number;
 }
 
+export interface UserDto {
+  id: number;
+  email: string;
+  username: string;
+  full_name: string;
+  is_active: boolean;
+  is_superuser: boolean;
+  role_name?: string | null;
+}
+
+export interface TokenWithUserResponse extends TokenResponse {
+  user?: UserDto;
+}
+
 export interface LoginResponse {
   message: string;
   email: string;
@@ -53,9 +67,11 @@ const authService = {
   },
 
   /**
-   * Second step of login: Verify 2FA code and get tokens
+   * Second step of login: Verify 2FA code and get tokens + user
    */
-  async verifyLogin(data: { username_or_email: string; verification_code: string }): Promise<TokenResponse> {
+  async verifyLogin(
+    data: { username_or_email: string; verification_code: string }
+  ): Promise<TokenWithUserResponse> {
     const response = await apiClient.post('/auth/login/verify', {
       username_or_email: data.username_or_email,
       verification_code: data.verification_code,
