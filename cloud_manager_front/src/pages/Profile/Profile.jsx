@@ -1,9 +1,20 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { FaCloud, FaUserShield, FaKey, FaHistory } from 'react-icons/fa';
+import { useAuth } from '../../context/AuthContext';
 
 const Profile = () => {
     const navigate = useNavigate();
+    const { user } = useAuth();
+
+    const fullName = user?.full_name || user?.username || 'Unknown user';
+    const email = user?.email || 'Not set';
+    const roleLabel = user?.role_name === 'admin' ? 'Administrator' : user?.role_name === 'cloud_engineer' ? 'Cloud Engineer' : (user?.role_name || 'User');
+    const department = user?.company || 'Not specified';
+    const isActive = user?.is_active ?? false;
+    const lastLogin = user?.last_login
+        ? new Date(user.last_login).toLocaleString()
+        : 'No login recorded';
     return (
         <div className="p-4 sm:p-6 ml-1 sm:ml-2 mt-12 sm:mt-16">
             {/* Breadcrumb Navigation */}
@@ -32,31 +43,37 @@ const Profile = () => {
                         <div className="space-y-4">
                             <div>
                                 <label className="text-sm text-gray-500">Full Name</label>
-                                <p className="text-gray-800 font-medium">John Smith</p>
+                                <p className="text-gray-800 font-medium">{fullName}</p>
                             </div>
                             <div>
                                 <label className="text-sm text-gray-500">Email</label>
-                                <p className="text-gray-800 font-medium">john.smith@company.com</p>
+                                <p className="text-gray-800 font-medium">{email}</p>
                             </div>
                             <div>
                                 <label className="text-sm text-gray-500">Role</label>
-                                <p className="text-gray-800 font-medium">Cloud Infrastructure Admin</p>
+                                <p className="text-gray-800 font-medium">{roleLabel}</p>
                             </div>
                         </div>
                         <div className="space-y-4">
                             <div>
                                 <label className="text-sm text-gray-500">Department</label>
-                                <p className="text-gray-800 font-medium">Cloud Operations</p>
+                                <p className="text-gray-800 font-medium">{department}</p>
                             </div>
                             <div>
                                 <label className="text-sm text-gray-500">Last Login</label>
-                                <p className="text-gray-800 font-medium">Today at 09:45 AM</p>
+                                <p className="text-gray-800 font-medium">{lastLogin}</p>
                             </div>
                             <div>
                                 <label className="text-sm text-gray-500">Status</label>
-                                <span className="inline-block bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">
-                                    Active
-                                </span>
+                                {isActive ? (
+                                    <span className="inline-block bg-green-100 text-green-800 px-3 py-1 rounded-full text-sm font-medium">
+                                        Active
+                                    </span>
+                                ) : (
+                                    <span className="inline-block bg-gray-100 text-gray-700 px-3 py-1 rounded-full text-sm font-medium">
+                                        Inactive
+                                    </span>
+                                )}
                             </div>
                         </div>
                     </div>
