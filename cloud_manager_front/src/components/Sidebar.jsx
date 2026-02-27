@@ -84,7 +84,7 @@ const Sidebar = ({ isCollapsed, isSidebarOpen, closeSidebar }) => {
         <div className={`${sidebarBg} text-white fixed top-0 left-0 h-screen transition-all duration-300 z-50
             ${isCollapsed && !isSidebarOpen ? "w-[6rem]" : "w-64"}
             ${isSidebarOpen ? "translate-x-0" : "-translate-x-full"}
-            md:relative md:translate-x-0 md:block overflow-hidden flex flex-col`}>
+            md:relative md:translate-x-0 md:block overflow-y-auto flex flex-col`}>
 
             {/* Logo Section */}
             <div className={`flex-shrink-0 p-5 border-b ${borderColor} sticky top-0 ${sidebarBg} z-10`}>
