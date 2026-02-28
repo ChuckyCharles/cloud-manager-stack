@@ -25,6 +25,9 @@ if settings.ENVIRONMENT == "production":
     hosts = settings.allowed_hosts_list
     if ".onrender.com" not in str(hosts):
         hosts.append("*.onrender.com")
+     #  Allow Vercel
+    if "*.vercel.app" not in hosts:
+        hosts.append("*.vercel.app")
     
     app.add_middleware(
         TrustedHostMiddleware,
